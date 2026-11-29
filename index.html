@@ -1,0 +1,1506 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Teruna Exam - Sistem Ujian XII</title>
+    <!-- Memuat Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Memuat Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Memuat Font Awesome untuk Ikon -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Memuat SheetJS (XLSX) untuk Dukungan Langsung File Microsoft Excel (.xlsx / .xls) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            /* Mencegah seleksi teks di seluruh halaman */
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+        /* Animasi kedip untuk peringatan */
+        @keyframes pulse-border {
+            0%, 100% { border-color: rgba(239, 68, 68, 1); }
+            50% { border-color: rgba(239, 68, 68, 0.3); }
+        }
+        .violation-border {
+            animation: pulse-border 1s infinite;
+        }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen flex flex-col overflow-x-hidden">
+
+    <!-- =====================================================================
+         1. LAYAR LOBI / PERSIAPAN UJIAN (Tampil Sebelum Ujian Dimulai)
+         ===================================================================== -->
+    <div id="lobby-screen" class="flex-1 flex items-center justify-center p-4 relative">
+        <!-- Tombol Akses Ruang Kontrol Pengawas di Pojok Kanan Atas -->
+        <button onclick="openProctorLogin()" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow-lg">
+            <i class="fa-solid fa-sliders text-indigo-400"></i>
+            <span>Setting</span>
+        </button>
+
+        <div class="max-w-xl w-full bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl p-6 sm:p-8 mt-10 sm:mt-0">
+            <div class="flex items-center justify-center w-20 h-20 mx-auto mb-6 rounded-2xl overflow-hidden border border-indigo-500/30 bg-indigo-600/20">
+                <img 
+                    src="https://yupras2.wordpress.com/wp-content/uploads/2026/11/logo2-removebg-preview.png?w=150"
+                    alt="Logo Sekolah"
+                    class="w-full h-full object-contain p-1"
+                >
+            </div>
+            
+            <h1 class="text-2xl sm:text-3xl font-bold text-center text-white mb-2">SMAN 1 TERUSAN NUNYAI XII</h1>
+            <p class="text-slate-400 text-center text-sm sm:text-base mb-6">
+                Portal Asesmen • <span id="lobby-school-title" class="text-indigo-400 font-medium">Kelas XII</span>
+            </p>
+
+            <!-- Form Identitas Peserta -->
+            <div class="space-y-4 mb-6">
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">NISN</label>
+                    <input type="text" id="student-name" placeholder="Masukkan NISN Anda..." 
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Password Ujian</label>
+                    <input type="text" id="student-id" placeholder="Masukkan Password..." 
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-indigo-500 transition">
+                </div>
+                <div class="hidden">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1">Tautan Portal Ujian (Terkunci)</label>
+                    <div class="w-full bg-slate-950/70 border border-slate-700/80 rounded-xl px-4 py-2.5 text-indigo-400 text-xs sm:text-sm flex items-center gap-2 select-all">
+                        <i class="fa-solid fa-globe text-slate-500"></i>
+                        <span id="lobby-exam-url" class="truncate">https://smart.smansateruna.sch.id/assesmen/</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kotak Aturan Keamanan -->
+            <div class="bg-amber-500/10 border border-amber-500/30 rounded-xl p-4 mb-6">
+                <h3 class="text-amber-400 font-semibold text-sm flex items-center gap-2 mb-2">
+                    <i class="fa-solid fa-triangle-exclamation"></i> Peraturan Ketat Anti-Curang:
+                </h3>
+                <ul class="text-xs sm:text-sm text-slate-300 space-y-1.5 list-disc list-inside">
+                    <li>Aplikasi akan otomatis masuk ke mode <strong>Layar Penuh (Fullscreen)</strong>.</li>
+                    <li>Dilarang berpindah tab, membuka aplikasi lain, atau keluar dari layar penuh.</li>
+                    <li>Klik kanan, Copy-Paste, dan tombol pintasan (Alt+Tab, Esc, F12) diblokir.</li>
+                    <li>Batas maksimal pelanggaran adalah <strong id="lobby-max-violations" class="text-red-400">3 kali</strong>. Jika melebihi batas, ujian akan otomatis dikunci & dikumpulkan!</li>
+                </ul>
+            </div>
+
+            <!-- Pesan Error Validasi -->
+            <div id="lobby-error" class="hidden bg-red-500/20 border border-red-500 text-red-300 text-sm rounded-xl p-3 mb-4 text-center">
+                Harap isi NISN dan Password Ujian terlebih dahulu!
+            </div>
+
+            <button onclick="startExam()" class="w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 text-base">
+                <i class="fa-solid fa-lock"></i> Mulai Ujian & Kunci Layar
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         1B. MODAL LOGIN & RUANG ADMIN KONTROL (PROCTOR & LIVE MONITORING)
+         ===================================================================== -->
+    <!-- Modal Login PIN Ruang Kontrol -->
+    <div id="proctor-login-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                    <i class="fa-solid fa-user-tie text-indigo-400"></i> Login Admin / Pengawas
+                </h3>
+                <button onclick="closeProctorLogin()" class="text-slate-400 hover:text-white">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">
+                Masukkan <strong>PIN Admin</strong> untuk membuka ruang kontrol & monitoring ujian Kelas XII.
+            </p>
+            <input type="password" id="control-login-pin" placeholder="Masukkan PIN..." 
+                class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm mb-3 focus:outline-none focus:border-indigo-500">
+            <p id="control-login-error" class="hidden text-xs text-red-400 mb-3">PIN Admin tidak valid!</p>
+            <button onclick="verifyProctorLogin()" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 rounded-xl text-sm transition">
+                Masuk ke Ruang Admin
+            </button>
+        </div>
+    </div>
+
+    <!-- Layar Ruang Admin Kontrol (Pengaturan + Monitoring Siswa Real-Time) -->
+    <div id="control-room-screen" class="hidden flex-1 flex items-center justify-center p-3 sm:p-6">
+        <div class="max-w-5xl w-full bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
+            <!-- Header Ruang Admin -->
+            <div class="bg-slate-900/95 border-b border-slate-700 px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-600/20 border border-indigo-500/30 text-indigo-400 flex items-center justify-center">
+                        <i class="fa-solid fa-desktop text-lg"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h2 class="text-lg font-bold text-white">Ruang Admin & Monitoring Ujian (Kelas XII)</h2>
+                            <span id="cloud-sync-badge" class="text-[11px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full">
+                                <i class="fa-solid fa-wifi mr-1"></i>Live Sync
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-400">Kontrol Konfigurasi Global & Pantau Status Peserta Secara Real-Time</p>
+                    </div>
+                </div>
+                <button onclick="closeControlRoom()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-3.5 py-2 rounded-xl text-xs font-medium border border-slate-700 transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Keluar Ruang Admin
+                </button>
+            </div>
+
+            <!-- Navigasi Tab Ruang Admin -->
+            <div class="bg-slate-900/60 border-b border-slate-700 px-6 flex flex-wrap gap-2">
+                <button id="tab-btn-monitor" onclick="switchAdminTab('monitor')" class="py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 border-indigo-500 text-indigo-400 transition flex items-center gap-2">
+                    <i class="fa-solid fa-users-viewfinder"></i> Monitoring (<span id="admin-active-count">0</span>)
+                </button>
+                <button id="tab-btn-participants" onclick="switchAdminTab('participants')" class="py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+                    <i class="fa-solid fa-address-book"></i> Data Peserta (<span id="admin-registered-count">0</span>)
+                </button>
+                <button id="tab-btn-settings" onclick="switchAdminTab('settings')" class="py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+                    <i class="fa-solid fa-gear"></i> Pengaturan & Kode Pengawas
+                </button>
+                <button id="tab-btn-server" onclick="switchAdminTab('server')" class="py-3 px-4 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-slate-400 hover:text-slate-200 transition flex items-center gap-2">
+                    <i class="fa-solid fa-server"></i> Koneksi Server Pusat
+                </button>
+            </div>
+
+            <!-- TAB 1: MONITORING SISWA REAL-TIME -->
+            <div id="admin-tab-monitor" class="p-6 space-y-5">
+                <!-- Ringkasan Statistik -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
+                        <span class="text-xs text-slate-400 block">Total Peserta</span>
+                        <span id="stat-total" class="text-xl font-bold text-white">0</span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
+                        <span class="text-xs text-slate-400 block">Sedang Ujian</span>
+                        <span id="stat-active" class="text-xl font-bold text-indigo-400">0</span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
+                        <span class="text-xs text-slate-400 block">Terblokir (Curang)</span>
+                        <span id="stat-blocked" class="text-xl font-bold text-red-400">0</span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
+                        <span class="text-xs text-slate-400 block">Selesai Ujian</span>
+                        <span id="stat-finished" class="text-xl font-bold text-emerald-400">0</span>
+                    </div>
+                </div>
+
+                <!-- Peringatan Jika Belum Terhubung ke Server Pusat -->
+                <div id="offline-server-warning" class="hidden bg-amber-500/15 border border-amber-500/40 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="text-xs text-amber-300 flex items-center gap-2">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-400 text-base"></i>
+                        <span><strong>Mode Lokal (Terpisah):</strong> Aplikasi belum terhubung ke Server Pusat. Data siswa di HP berbeda belum masuk ke sini.</span>
+                    </div>
+                    <button onclick="switchAdminTab('server')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition shrink-0">
+                        Hubungkan Server Sekarang
+                    </button>
+                </div>
+
+                <!-- Header Tabel & Aksi Massal -->
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="text-sm font-semibold text-white">Daftar Aktivitas Peserta Ujian</h3>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="exportMonitoringReportExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-file-excel mr-1"></i> Ekspor Laporan Ujian (.xlsx)
+                        </button>
+                        <button onclick="clearAllSessionsAdmin()" class="bg-slate-700 hover:bg-red-600/80 text-slate-200 hover:text-white text-xs px-3 py-1.5 rounded-lg transition">
+                            <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan Riwayat Sesi
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabel Peserta -->
+                <div class="overflow-x-auto bg-slate-900 border border-slate-700 rounded-xl">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px] border-b border-slate-700">
+                            <tr>
+                                <th class="px-4 py-3">NISN & Password</th>
+                                <th class="px-4 py-3">Status</th>
+                                <th class="px-4 py-3">Pelanggaran</th>
+                                <th class="px-4 py-3">Catatan Terakhir</th>
+                                <th class="px-4 py-3 text-right">Kontrol Admin</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-students-tbody" class="divide-y divide-slate-800 text-slate-300">
+                            <tr>
+                                <td colspan="5" class="px-4 py-8 text-center text-slate-500">
+                                    Belum ada peserta yang masuk ke sesi ujian.
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 1B: DATA PESERTA TERDAFTAR (WHITELIST & EKSPOR/IMPOR EXCEL) -->
+            <div id="admin-tab-participants" class="hidden p-6 space-y-5">
+                <!-- Toggle Validasi Login -->
+                <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-sm font-semibold text-white">Kunci Login Khusus Peserta Terdaftar (Whitelist)</h3>
+                        <p class="text-xs text-slate-400">Jika aktif, siswa wajib menggunakan Password & NISN yang ada di daftar bawah ini untuk masuk ujian.</p>
+                    </div>
+                    <label class="inline-flex items-center cursor-pointer gap-2.5">
+                        <input type="checkbox" id="ctrl-strict-whitelist" onchange="toggleWhitelistMode()" class="w-5 h-5 accent-indigo-600 rounded cursor-pointer">
+                        <span id="whitelist-status-label" class="text-xs font-bold text-slate-400">Nonaktif (Bebas)</span>
+                    </label>
+                </div>
+
+                <!-- Bar Impor & Ekspor Data Peserta -->
+                <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 border border-slate-700/80 rounded-xl p-4">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-import"></i> Impor Data Peserta (Excel / CSV)
+                            <input type="file" id="import-excel-input" accept=".xlsx,.xls,.csv" onchange="importParticipantsExcel(event)" class="hidden">
+                        </label>
+                        <button onclick="downloadTemplateExcel()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-medium px-3.5 py-2 rounded-xl transition">
+                            <i class="fa-solid fa-download mr-1"></i> Unduh Format Excel (.xlsx)
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="exportParticipantsExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-excel"></i> Ekspor Data Peserta (.xlsx)
+                        </button>
+                        <button onclick="clearAllParticipants()" class="bg-red-600/20 hover:bg-red-600 text-red-400 hover:text-white border border-red-500/30 text-xs px-3 py-2 rounded-xl transition">
+                            Hapus Semua
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Form Tambah Peserta Satuan -->
+                <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                    <input type="text" id="new-part-nis" placeholder="Password" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
+                    <input type="text" id="new-part-name" placeholder="NISN Siswa" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
+                    <button onclick="addSingleParticipant()" class="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2 px-4 rounded-xl text-xs sm:text-sm transition">
+                        <i class="fa-solid fa-plus mr-1"></i> Tambah Peserta
+                    </button>
+                </div>
+
+                <!-- Tabel Daftar Peserta Terdaftar -->
+                <div class="overflow-x-auto bg-slate-900 border border-slate-700 rounded-xl max-h-72 overflow-y-auto">
+                    <table class="w-full text-left text-xs sm:text-sm">
+                        <thead class="bg-slate-950/80 text-slate-400 uppercase text-[11px] border-b border-slate-700 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-2.5">No</th>
+                                <th class="px-4 py-2.5">Password</th>
+                                <th class="px-4 py-2.5">NISN</th>
+                                <th class="px-4 py-2.5 text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="registered-participants-tbody" class="divide-y divide-slate-800 text-slate-300">
+                            <tr>
+                                <td colspan="4" class="px-4 py-6 text-center text-slate-500">Belum ada data peserta terdaftar.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- TAB 2: PENGATURAN KONFIGURASI UJIAN -->
+            <div id="admin-tab-settings" class="hidden p-6 space-y-5">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Nama Sekolah / Instansi</label>
+                        <input type="text" id="ctrl-school-name" value="SMAN 1 Teruna"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-amber-400 mb-1.5">
+                            <i class="fa-solid fa-key mr-1"></i> Kode / PIN Pengawas (Bisa Diganti Kapan Saja)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="ctrl-proctor-pin" value="123456"
+                                class="flex-1 bg-slate-900 border border-amber-500/40 rounded-xl px-4 py-2.5 text-amber-400 font-mono font-bold text-sm focus:outline-none focus:border-amber-400">
+                            <button type="button" onclick="generateRandomPin()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 px-3 rounded-xl text-xs font-medium transition" title="Acak Kode Baru">
+                                <i class="fa-solid fa-shuffle"></i> Acak
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">URL / Link Portal Ujian</label>
+                    <input type="url" id="ctrl-exam-url" value="https://smart.smansateruna.sch.id/assesmen/"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-indigo-400 text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Durasi Ujian (Menit)</label>
+                        <input type="number" id="ctrl-duration" min="1" max="300" value="90"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Batas Maksimal Pelanggaran</label>
+                        <input type="number" id="ctrl-max-violations" min="1" max="10" value="3"
+                            class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white text-sm focus:outline-none focus:border-indigo-500">
+                    </div>
+                </div>
+
+                <div id="ctrl-save-toast" class="hidden bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs rounded-xl p-3 text-center">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Konfigurasi berhasil disimpan & disinkronkan ke seluruh perangkat!
+                </div>
+
+                <div class="flex flex-wrap gap-3 pt-2">
+                    <button onclick="saveControlSettings()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-floppy-disk"></i> Simpan & Sinkronkan Pengaturan
+                    </button>
+                    <button onclick="resetDefaultSettings()" class="bg-slate-700 hover:bg-slate-600 text-slate-200 font-medium py-2.5 px-4 rounded-xl text-sm transition">
+                        Reset Default
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 3: KONEKSI SERVER PUSAT (AGAR SEMUA PERANGKAT MENYATU DI 1 SERVER) -->
+            <div id="admin-tab-server" class="hidden p-6 space-y-5">
+                <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-4 space-y-2 text-xs text-slate-300">
+                    <h3 class="text-sm font-bold text-indigo-400 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-nodes"></i> Server Pusat Khusus Kelas XII
+                    </h3>
+                    <p>Konfigurasi Firebase proyek <strong>terunaxii</strong> sudah tertanam otomatis di dalam aplikasi ini. Anda juga dapat menyalin link berbagi atau mengganti ID ruang server di bawah ini.</p>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        Tempel Firebase Config JSON (Opsional jika ingin mengganti server)
+                    </label>
+                    <textarea id="ctrl-firebase-json" rows="6" placeholder='{
+   apiKey: "AIzaSyCU294whGdxtaPvIO2VDAh7yk2zBxRk74g",
+  authDomain: "terunaxii.firebaseapp.com",
+  projectId: "terunaxii",
+  storageBucket: "terunaxii.firebasestorage.app",
+  messagingSenderId: "647109162053",
+  appId: "1:647109162053:web:21d04c4789a7e6583fdf2c",
+  measurementId: "G-RR2H60RP5P"
+}' class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3.5 text-emerald-400 font-mono text-xs focus:outline-none focus:border-indigo-500"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+                        ID Ruang / Sesi Server Kelas XII (Gunakan ID yang sama untuk satu angkatan)
+                    </label>
+                    <input type="text" id="ctrl-server-room-id" value="smansaterunaXII-2026"
+                        class="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white font-mono text-sm focus:outline-none focus:border-indigo-500">
+                </div>
+
+                <div id="server-save-toast" class="hidden bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs rounded-xl p-3 text-center">
+                    <i class="fa-solid fa-circle-check mr-1"></i> Konfigurasi Server disimpan! Halaman akan dimuat ulang...
+                </div>
+
+                <div class="flex flex-wrap gap-3">
+                    <button onclick="saveServerConnection()" class="flex-1 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold py-2.5 px-5 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plug"></i> Simpan & Hubungkan Server
+                    </button>
+                    <button onclick="copyMagicShareLink()" class="bg-emerald-600 hover:bg-emerald-500 text-white font-semibold py-2.5 px-4 rounded-xl text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-share-nodes"></i> Salin Link Ujian
+                    </button>
+                </div>
+
+                <div id="magic-link-box" class="hidden bg-slate-900 border border-slate-700 rounded-xl p-3 space-y-1.5">
+                    <span class="text-[11px] text-emerald-400 font-semibold block"><i class="fa-solid fa-check mr-1"></i> Link Berhasil Disalin:</span>
+                    <input type="text" id="magic-link-output" readonly class="w-full bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-300 font-mono select-all">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         2. LAYAR UJIAN UTAMA (Terkunci Fullscreen + Portal SMAN 1 Teruna)
+         ===================================================================== -->
+    <div id="exam-screen" class="hidden flex-1 flex flex-col h-screen">
+        <!-- Header Status Keamanan & Waktu -->
+        <header class="bg-slate-950 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
+                    <i class="fa-solid fa-lock text-xs"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span id="header-name" class="font-semibold text-xs sm:text-sm text-white">Peserta</span>
+                        <span id="header-id" class="text-[11px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-md border border-slate-700">ID</span>
+                    </div>
+                    <p class="hidden">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span> Terhubung: <span id="header-url-label">smart.smansateruna.sch.id/assesmen/</span>
+                    </p>
+                </div>
+            </div>
+
+            <!-- Indikator Pelanggaran & Timer -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div id="violation-badge" class="bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-xl flex items-center gap-1.5 text-xs">
+                    <i class="fa-solid fa-shield-virus text-amber-400"></i>
+                    <span class="hidden md:inline text-slate-400">Pelanggaran:</span>
+                    <span id="violation-counter" class="font-bold text-white">0 / 3</span>
+                </div>
+
+                <div class="bg-indigo-950/60 border border-indigo-500/30 px-3 py-1 rounded-xl flex items-center gap-1.5 text-xs sm:text-sm font-mono font-bold text-indigo-300">
+                    <i class="fa-regular fa-clock text-indigo-400"></i>
+                    <span id="timer-display">90:00</span>
+                </div>
+
+                <button onclick="reloadPortalFrame()" title="Muat Ulang Halaman Ujian" class="bg-slate-800 hover:bg-slate-700 text-slate-300 px-2.5 py-1.5 rounded-xl text-xs border border-slate-700 transition">
+                    <i class="fa-solid fa-rotate-right"></i>
+                </button>
+
+                <button onclick="confirmSubmitExam()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-xl transition shadow-lg shadow-emerald-600/20">
+                    <i class="fa-solid fa-check-circle mr-1"></i> Selesai
+                </button>
+            </div>
+        </header>
+
+        <!-- Konten Utama: Iframe Portal Asesmen + Panel Log Pengawas -->
+        <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
+            <!-- Area Portal Ujian Sekolah -->
+            <div class="flex-1 relative bg-white flex flex-col">
+                <iframe 
+                    id="exam-portal-frame"
+                    src="about:blank" 
+                    class="w-full flex-1 border-0 bg-white"
+                    allow="fullscreen; camera; microphone"
+                    sandbox="allow-same-origin allow-scripts allow-forms allow-popups allow-modals">
+                </iframe>
+            </div>
+
+            <!-- Panel Log Keamanan Real-time (Samping Kanan pada Desktop) -->
+            <aside class="w-full lg:w-72 bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-800 p-3.5 flex flex-col shrink-0 max-h-40 lg:max-h-none">
+                <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-eye text-indigo-400"></i> Log Pengawas Real-Time
+                </h3>
+                <div id="security-log" class="flex-1 overflow-y-auto space-y-1.5 text-[11px] font-mono pr-1">
+                    <div class="text-emerald-400 bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20">
+                        [Sistem] Sesi terkunci dimulai.
+                    </div>
+                </div>
+            </aside>
+        </main>
+    </div>
+
+    <!-- =====================================================================
+         3. MODAL PERINGATAN PELANGGARAN (Muncul Saat Peserta Keluar Layar/Tab)
+         ===================================================================== -->
+    <div id="violation-modal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
+        <div class="max-w-md w-full bg-slate-900 border-2 border-red-500 violation-border rounded-2xl p-6 text-center shadow-2xl">
+            <div class="w-16 h-16 bg-red-500/20 text-red-500 rounded-full flex items-center justify-center mx-auto mb-4 text-3xl">
+                <i class="fa-solid fa-hand"></i>
+            </div>
+            <h2 class="text-xl font-bold text-white mb-2">PERINGATAN PELANGGARAN!</h2>
+            <p id="violation-reason" class="text-red-300 text-sm mb-4">
+                Anda terdeteksi meninggalkan jendela ujian atau keluar dari layar penuh.
+            </p>
+            <div class="bg-slate-950 rounded-xl p-3 mb-6 border border-slate-800">
+                <span class="text-xs text-slate-400 block">Status Pelanggaran Anda:</span>
+                <span id="modal-violation-count" class="text-lg font-bold text-red-400">1 dari 3</span>
+            </div>
+            <button onclick="resumeExamFullscreen()" class="w-full bg-red-600 hover:bg-red-500 text-white font-semibold py-3 px-6 rounded-xl transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-expand"></i> Kembali ke Layar Penuh & Lanjutkan
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         4. MODAL KONFIRMASI SELESAI UJIAN
+         ===================================================================== -->
+    <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="max-w-sm w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 text-center shadow-2xl">
+            <div class="w-14 h-14 bg-indigo-500/20 text-indigo-400 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-circle-question"></i>
+            </div>
+            <h3 class="text-lg font-bold text-white mb-2">Selesaikan Ujian?</h3>
+            <p class="text-sm text-slate-400 mb-6">
+                Pastikan Anda sudah menekan tombol <strong>Kirim / Selesai</strong> di dalam portal asesmen sebelum mengakhiri sesi terkunci ini.
+            </p>
+            <div class="flex gap-3">
+                <button onclick="closeConfirmModal()" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-2.5 rounded-xl text-sm font-medium transition">
+                    Batal
+                </button>
+                <button onclick="finishExam('Selesai oleh Peserta')" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white py-2.5 rounded-xl text-sm font-semibold transition">
+                    Ya, Selesai
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         5. LAYAR HASIL AKHIR UJIAN
+         ===================================================================== -->
+    <div id="result-screen" class="hidden flex-1 flex items-center justify-center p-4">
+        <div class="max-w-lg w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 sm:p-8 text-center shadow-2xl">
+            <div id="result-icon" class="w-16 h-16 bg-emerald-500/20 text-emerald-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl">
+                <i class="fa-solid fa-award"></i>
+            </div>
+            <h2 class="text-2xl font-bold text-white mb-1">Sesi Ujian Berakhir</h2>
+            <p id="result-status-reason" class="text-sm text-slate-400 mb-6">Status: Selesai Normal</p>
+
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-5 mb-6 space-y-3 text-left text-sm">
+                <div class="flex justify-between">
+                    <span class="text-slate-400">NISN Peserta:</span>
+                    <span id="res-name" class="font-semibold text-white">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Password Ujian:</span>
+                    <span id="res-id" class="font-semibold text-white">-</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Portal Ujian:</span>
+                    <span class="font-semibold text-indigo-400">smart.smansateruna.sch.id</span>
+                </div>
+                <div class="flex justify-between">
+                    <span class="text-slate-400">Total Pelanggaran:</span>
+                    <span id="res-violations" class="font-semibold text-amber-400">0</span>
+                </div>
+                <div class="border-t border-slate-800 pt-3 flex justify-between items-center">
+                    <span class="text-slate-400">Status Sesi:</span>
+                    <span id="res-score" class="text-base font-bold text-emerald-400">TERVERIFIKASI</span>
+                </div>
+            </div>
+
+            <!-- Panel Buka Blokir Khusus Pengawas (Muncul jika status DIBLOKIR) -->
+            <div id="proctor-unlock-box" class="hidden bg-red-950/40 border border-red-500/40 rounded-xl p-4 mb-5 text-left">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-2 mb-2">
+                    <i class="fa-solid fa-key"></i> Akses Pengawas / Proktor
+                </h3>
+                <p class="text-xs text-slate-300 mb-3">
+                    Siswa tidak dapat mengulang ujian sendiri. Masukkan <strong>PIN Pengawas</strong> untuk membuka blokir dan melanjutkan sesi ujian:
+                </p>
+                <div class="flex gap-2">
+                    <input type="password" id="proctor-pin-input" placeholder="Masukkan PIN Pengawas..." 
+                        class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-sm focus:outline-none focus:border-amber-500">
+                    <button onclick="unlockExamByProctor()" class="bg-amber-600 hover:bg-amber-500 text-white font-semibold px-4 py-2 rounded-xl text-xs sm:text-sm transition shrink-0">
+                        <i class="fa-solid fa-unlock mr-1"></i> Buka Blokir
+                    </button>
+                </div>
+                <p id="proctor-pin-error" class="hidden text-xs text-red-400 mt-2">
+                    <i class="fa-solid fa-circle-xmark"></i> PIN Pengawas salah!
+                </p>
+            </div>
+
+            <button id="btn-back-home" onclick="resetAndReload()" class="w-full bg-slate-700 hover:bg-slate-600 text-white font-medium py-3 px-6 rounded-xl transition text-sm">
+                Kembali ke Halaman Awal
+            </button>
+        </div>
+    </div>
+
+    <!-- =====================================================================
+         LOGIKA JAVASCRIPT KEAMANAN, PORTAL UJIAN & CLOUD ADMIN SYNC (KELAS XII)
+         ===================================================================== -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // PENYIMPANAN LOKAL KHUSUS KELAS XII
+        const STORAGE_PREFIX = 'terunaxii_xii_';
+        const storageKey = (key) => STORAGE_PREFIX + key;
+
+        // Konfigurasi Default Ruang Kontrol
+        const DEFAULT_CONFIG = {
+            schoolName: "SMAN 1 Teruna",
+            examUrl: "https://smart.smansateruna.sch.id/assesmen/",
+            proctorPin: "123456",
+            durationMinutes: 90,
+            maxViolations: 3,
+            strictWhitelist: false
+        };
+
+        // Memuat Konfigurasi awal
+        let examConfig = { ...DEFAULT_CONFIG };
+        let registeredParticipants = [];
+        try {
+            const savedCfg = JSON.parse(localStorage.getItem(storageKey('config')));
+            if (savedCfg) examConfig = { ...DEFAULT_CONFIG, ...savedCfg };
+        } catch (e) {}
+
+        // State Ujian
+        let examActive = false;
+        let violationCount = 0;
+        let timeLeft = examConfig.durationMinutes * 60;
+        let timerInterval = null;
+        let studentName = "";
+        let studentId = "";
+        let isViolationModalOpen = false;
+        let currentSessionDocId = null;
+        let allSessionsCache = [];
+
+        // Inisialisasi Firebase Khusus Server Kelas XII
+        const FIREBASE_CONFIG_XII = {
+            apiKey: "AIzaSyCU294whGdxtaPvIO2VDAh7yk2zBxRk74g",
+            authDomain: "terunaxii.firebaseapp.com",
+            projectId: "terunaxii",
+            storageBucket: "terunaxii.firebasestorage.app",
+            messagingSenderId: "647109162053",
+            appId: "1:647109162053:web:21d04c4789a7e6583fdf2c",
+            measurementId: "G-RR2H60RP5P"
+        };
+
+        let db = null;
+        let currentUser = null;
+
+        // ID ruang khusus Kelas XII
+        let appId = localStorage.getItem(storageKey('room_id')) || 'smansaterunaXII-2026';
+
+        // Mengambil konfigurasi Firebase aktif (custom jika diatur admin, atau default Kelas XII)
+        function getActiveFirebaseConfig() {
+            try {
+                const custom = localStorage.getItem(storageKey('custom_firebase'));
+                if (custom) {
+                    const parsed = JSON.parse(custom);
+                    if (parsed && parsed.apiKey) return parsed;
+                }
+            } catch (e) {}
+            return FIREBASE_CONFIG_XII;
+        }
+
+        // Menyelaraskan tampilan dengan konfigurasi terbaru
+        function applyConfigToUI() {
+            const schoolTitle = document.getElementById('lobby-school-title');
+            const lobbyUrl = document.getElementById('lobby-exam-url');
+            const lobbyMax = document.getElementById('lobby-max-violations');
+            const headerUrl = document.getElementById('header-url-label');
+            const violationCounter = document.getElementById('violation-counter');
+
+            if (schoolTitle) schoolTitle.textContent = examConfig.schoolName;
+            if (lobbyUrl) lobbyUrl.textContent = examConfig.examUrl;
+            if (lobbyMax) lobbyMax.textContent = `${examConfig.maxViolations} kali`;
+            if (headerUrl) headerUrl.textContent = examConfig.examUrl.replace(/^https?:\/\//, '');
+            if (violationCounter) violationCounter.textContent = `${violationCount} / ${examConfig.maxViolations}`;
+
+            const ctrlSchool = document.getElementById('ctrl-school-name');
+            const ctrlPin = document.getElementById('ctrl-proctor-pin');
+            const ctrlUrl = document.getElementById('ctrl-exam-url');
+            const ctrlDur = document.getElementById('ctrl-duration');
+            const ctrlMax = document.getElementById('ctrl-max-violations');
+            const ctrlWhite = document.getElementById('ctrl-strict-whitelist');
+            const whiteLabel = document.getElementById('whitelist-status-label');
+            const ctrlRoomId = document.getElementById('ctrl-server-room-id');
+
+            if (ctrlSchool) ctrlSchool.value = examConfig.schoolName;
+            if (ctrlPin) ctrlPin.value = examConfig.proctorPin;
+            if (ctrlUrl) ctrlUrl.value = examConfig.examUrl;
+            if (ctrlDur) ctrlDur.value = examConfig.durationMinutes;
+            if (ctrlMax) ctrlMax.value = examConfig.maxViolations;
+            if (ctrlRoomId) ctrlRoomId.value = appId;
+            if (ctrlWhite) ctrlWhite.checked = !!examConfig.strictWhitelist;
+            if (whiteLabel) {
+                whiteLabel.textContent = examConfig.strictWhitelist ? "Aktif (Hanya Terdaftar)" : "Nonaktif (Bebas)";
+                whiteLabel.className = examConfig.strictWhitelist ? "text-xs font-bold text-emerald-400" : "text-xs font-bold text-slate-400";
+            }
+        }
+
+        // Inisialisasi Firebase & Sinkronisasi Real-Time
+        async function initCloudSync() {
+            try {
+                const cfg = getActiveFirebaseConfig();
+                if (!cfg || !cfg.apiKey) {
+                    updateServerStatusBadge(false);
+                    return;
+                }
+                const app = initializeApp(cfg, 'teruna-xii');
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                currentUser = auth.currentUser;
+                updateServerStatusBadge(true);
+
+                // Dengarkan perubahan konfigurasi global dari server
+                const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
+                onSnapshot(configDocRef, (snap) => {
+                    if (snap.exists()) {
+                        examConfig = { ...DEFAULT_CONFIG, ...snap.data() };
+                        localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+                        applyConfigToUI();
+                    }
+                });
+
+                // Dengarkan daftar peserta terdaftar (Whitelist)
+                const partColRef = collection(db, 'artifacts', appId, 'public', 'data', 'exam_participants');
+                onSnapshot(partColRef, (snapshot) => {
+                    const list = [];
+                    snapshot.forEach((d) => list.push({ id: d.id, ...d.data() }));
+                    registeredParticipants = list;
+                    localStorage.setItem(storageKey('participants'), JSON.stringify(list));
+                    renderRegisteredParticipantsTable();
+                });
+
+                // Dengarkan seluruh sesi siswa secara real-time untuk Ruang Admin & Remote Unlock
+                const sessionsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'exam_sessions');
+                onSnapshot(sessionsColRef, (snapshot) => {
+                    const sessions = [];
+                    snapshot.forEach((docSnap) => {
+                        const data = { docId: docSnap.id, ...docSnap.data() };
+                        sessions.push(data);
+
+                        // Jika perangkat siswa ini sedang terblokir dan admin membuka blokir dari jarak jauh
+                        if (currentSessionDocId && docSnap.id === currentSessionDocId && data.status === 'ACTIVE' && data.remoteUnlockedAt) {
+                            const lastHandled = sessionStorage.getItem(storageKey('last_remote_unlock'));
+                            if (String(data.remoteUnlockedAt) !== String(lastHandled)) {
+                                sessionStorage.setItem(storageKey('last_remote_unlock'), String(data.remoteUnlockedAt));
+                                applyRemoteUnlockOnStudent();
+                            }
+                        }
+                    });
+                    allSessionsCache = sessions;
+                    renderAdminStudentsTable(sessions);
+                });
+            } catch (err) {
+                console.warn("Mode offline lokal aktif:", err);
+                updateServerStatusBadge(false);
+            }
+        }
+
+        function updateServerStatusBadge(isConnected) {
+            const badge = document.getElementById('cloud-sync-badge');
+            const warn = document.getElementById('offline-server-warning');
+            if (isConnected) {
+                if (badge) {
+                    badge.className = "text-[11px] bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full";
+                    badge.innerHTML = `<i class="fa-solid fa-wifi mr-1"></i>Terhubung Server (${appId})`;
+                }
+                if (warn) warn.classList.add('hidden');
+            } else {
+                if (badge) {
+                    badge.className = "text-[11px] bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2 py-0.5 rounded-full";
+                    badge.innerHTML = `<i class="fa-solid fa-hard-drive mr-1"></i>Mode Lokal`;
+                }
+                if (warn) warn.classList.remove('hidden');
+            }
+        }
+
+        // =====================================================================
+        // FUNGSI KONTROL RUANG ADMIN & MONITORING
+        // =====================================================================
+        window.openProctorLogin = function () {
+            document.getElementById('control-login-pin').value = '';
+            document.getElementById('control-login-error').classList.add('hidden');
+            document.getElementById('proctor-login-modal').classList.remove('hidden');
+        };
+
+        window.closeProctorLogin = function () {
+            document.getElementById('proctor-login-modal').classList.add('hidden');
+        };
+
+        window.verifyProctorLogin = function () {
+            const pin = document.getElementById('control-login-pin').value.trim();
+            if (pin !== String(examConfig.proctorPin)) {
+                document.getElementById('control-login-error').classList.remove('hidden');
+                return;
+            }
+            closeProctorLogin();
+            applyConfigToUI();
+            renderRegisteredParticipantsTable();
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('control-room-screen').classList.remove('hidden');
+            switchAdminTab('monitor');
+        };
+
+        window.closeControlRoom = function () {
+            document.getElementById('control-room-screen').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.remove('hidden');
+        };
+
+        window.switchAdminTab = function (tabName) {
+            const tabs = ['monitor', 'participants', 'settings', 'server'];
+            tabs.forEach((t) => {
+                const panel = document.getElementById(`admin-tab-${t}`);
+                const btn = document.getElementById(`tab-btn-${t}`);
+                if (panel) panel.classList.toggle('hidden', t !== tabName);
+                if (btn) {
+                    if (t === tabName) {
+                        btn.classList.add('border-indigo-500', 'text-indigo-400');
+                        btn.classList.remove('border-transparent', 'text-slate-400');
+                    } else {
+                        btn.classList.remove('border-indigo-500', 'text-indigo-400');
+                        btn.classList.add('border-transparent', 'text-slate-400');
+                    }
+                }
+            });
+        };
+
+        window.generateRandomPin = function () {
+            const randomPin = Math.floor(100000 + Math.random() * 900000);
+            document.getElementById('ctrl-proctor-pin').value = String(randomPin);
+        };
+
+        window.saveControlSettings = async function () {
+            const newSchool = document.getElementById('ctrl-school-name').value.trim() || DEFAULT_CONFIG.schoolName;
+            const newPin = document.getElementById('ctrl-proctor-pin').value.trim() || DEFAULT_CONFIG.proctorPin;
+            const newUrl = document.getElementById('ctrl-exam-url').value.trim() || DEFAULT_CONFIG.examUrl;
+            const newDur = parseInt(document.getElementById('ctrl-duration').value, 10) || DEFAULT_CONFIG.durationMinutes;
+            const newMax = parseInt(document.getElementById('ctrl-max-violations').value, 10) || DEFAULT_CONFIG.maxViolations;
+
+            examConfig = {
+                ...examConfig,
+                schoolName: newSchool,
+                proctorPin: newPin,
+                examUrl: newUrl,
+                durationMinutes: newDur,
+                maxViolations: newMax
+            };
+
+            localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+            applyConfigToUI();
+
+            if (db && currentUser) {
+                try {
+                    const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
+                    await setDoc(configDocRef, examConfig, { merge: true });
+                } catch (e) {}
+            }
+
+            const toast = document.getElementById('ctrl-save-toast');
+            toast.classList.remove('hidden');
+            setTimeout(() => toast.classList.add('hidden'), 3000);
+        };
+
+        window.resetDefaultSettings = async function () {
+            examConfig = { ...DEFAULT_CONFIG };
+            localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+            applyConfigToUI();
+            if (db && currentUser) {
+                try {
+                    const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
+                    await setDoc(configDocRef, examConfig);
+                } catch (e) {}
+            }
+        };
+
+        // =====================================================================
+        // MANAJEMEN DATA PESERTA TERDAFTAR (WHITELIST & EXCEL XLSX)
+        // =====================================================================
+        function loadLocalParticipants() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(storageKey('participants')));
+                if (Array.isArray(saved)) registeredParticipants = saved;
+            } catch (e) {}
+            renderRegisteredParticipantsTable();
+        }
+
+        function renderRegisteredParticipantsTable() {
+            const tbody = document.getElementById('registered-participants-tbody');
+            const badgeCount = document.getElementById('admin-registered-count');
+            if (badgeCount) badgeCount.textContent = registeredParticipants.length;
+            if (!tbody) return;
+
+            if (registeredParticipants.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="px-4 py-6 text-center text-slate-500">Belum ada data peserta terdaftar.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = registeredParticipants.map((p, idx) => `
+                <tr class="hover:bg-slate-800/40">
+                    <td class="px-4 py-2 text-slate-400">${idx + 1}</td>
+                    <td class="px-4 py-2 font-mono text-indigo-300">${escapeHtml(p.nis)}</td>
+                    <td class="px-4 py-2 font-medium text-white">${escapeHtml(p.name)}</td>
+                    <td class="px-4 py-2 text-right">
+                        <button onclick="removeParticipant('${escapeHtml(p.nis)}')" class="text-red-400 hover:text-red-300 text-xs px-2 py-1 rounded">
+                            <i class="fa-solid fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.toggleWhitelistMode = async function () {
+            const checked = document.getElementById('ctrl-strict-whitelist').checked;
+            examConfig.strictWhitelist = checked;
+            localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
+            applyConfigToUI();
+            if (db && currentUser) {
+                try {
+                    const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
+                    await setDoc(configDocRef, { strictWhitelist: checked }, { merge: true });
+                } catch (e) {}
+            }
+        };
+
+        window.addSingleParticipant = async function () {
+            const nisInput = document.getElementById('new-part-nis');
+            const nameInput = document.getElementById('new-part-name');
+            const nis = nisInput.value.trim();
+            const name = nameInput.value.trim();
+            if (!nis || !name) return;
+
+            const existingIdx = registeredParticipants.findIndex(p => p.nis.toLowerCase() === nis.toLowerCase());
+            if (existingIdx >= 0) {
+                registeredParticipants[existingIdx] = { nis, name };
+            } else {
+                registeredParticipants.push({ nis, name });
+            }
+
+            localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
+            renderRegisteredParticipantsTable();
+            nisInput.value = '';
+            nameInput.value = '';
+
+            if (db && currentUser) {
+                try {
+                    const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
+                    await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name });
+                } catch (e) {}
+            }
+        };
+
+        window.removeParticipant = async function (nis) {
+            registeredParticipants = registeredParticipants.filter(p => p.nis !== nis);
+            localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
+            renderRegisteredParticipantsTable();
+
+            if (db && currentUser) {
+                try {
+                    const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId));
+                } catch (e) {}
+            }
+        };
+
+        window.clearAllParticipants = async function () {
+            const oldList = [...registeredParticipants];
+            registeredParticipants = [];
+            localStorage.setItem(storageKey('participants'), JSON.stringify([]));
+            renderRegisteredParticipantsTable();
+
+            if (db && currentUser) {
+                for (const p of oldList) {
+                    try {
+                        const docId = p.nis.replace(/[^a-zA-Z0-9_-]/g, '_');
+                        await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId));
+                    } catch (e) {}
+                }
+            }
+        };
+
+        window.downloadTemplateExcel = function () {
+            if (typeof XLSX === 'undefined') return;
+            const rows = [
+                { "Password": "PASS001", "NISN": "0071234561" },
+                { "Password": "PASS002", "NISN": "0071234562" },
+                { "Password": "PASS003", "NISN": "0071234563" }
+            ];
+            const ws = XLSX.utils.json_to_sheet(rows);
+            ws['!cols'] = [{ wch: 18 }, { wch: 35 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Format_Peserta");
+            XLSX.writeFile(wb, "Format_Peserta_Ujian_XII.xlsx");
+        };
+
+        window.importParticipantsExcel = function (event) {
+            const file = event.target.files[0];
+            if (!file || typeof XLSX === 'undefined') return;
+
+            const reader = new FileReader();
+            reader.onload = async function (e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
+
+                    for (let i = 0; i < rows.length; i++) {
+                        const row = rows[i];
+                        if (!row || row.length < 2) continue;
+                        let nis = String(row[0] || '').trim();
+                        let name = String(row[1] || '').trim();
+
+                        if (row.length >= 3 && !isNaN(Number(row[0])) && String(row[1]).trim() && String(row[2]).trim()) {
+                            nis = String(row[1]).trim();
+                            name = String(row[2]).trim();
+                        }
+
+                        if (!nis || !name) continue;
+                        if (['nis', 'password', 'no'].includes(nis.toLowerCase())) continue;
+
+                        const existingIdx = registeredParticipants.findIndex(p => p.nis.toLowerCase() === nis.toLowerCase());
+                        if (existingIdx >= 0) {
+                            registeredParticipants[existingIdx] = { nis, name };
+                        } else {
+                            registeredParticipants.push({ nis, name });
+                        }
+
+                        if (db && currentUser) {
+                            const docId = nis.replace(/[^a-zA-Z0-9_-]/g, '_');
+                            await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_participants', docId), { nis, name });
+                        }
+                    }
+
+                    localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
+                    renderRegisteredParticipantsTable();
+                    event.target.value = '';
+                } catch (err) {
+                    console.error("Gagal membaca file Excel:", err);
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        };
+
+        window.exportParticipantsExcel = function () {
+            if (typeof XLSX === 'undefined') return;
+            const rows = registeredParticipants.map((p, idx) => ({
+                "No": idx + 1,
+                "Password": p.nis,
+                "NISN": p.name
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "No": "", "Password": "", "NISN": "" }]);
+            ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 35 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Data_Peserta");
+            XLSX.writeFile(wb, `Data_Peserta_XII_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
+        };
+
+        window.exportMonitoringReportExcel = function () {
+            if (typeof XLSX === 'undefined') return;
+            const rows = allSessionsCache.map((s, idx) => ({
+                "No": idx + 1,
+                "Password": s.studentId || '-',
+                "NISN": s.studentName || '-',
+                "Status": s.status || '-',
+                "Jumlah Pelanggaran": s.violations || 0,
+                "Catatan Terakhir": s.lastReason || '-',
+                "Waktu Update": s.updatedAt ? new Date(s.updatedAt).toLocaleString('id-ID') : '-'
+            }));
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "Info": "Belum ada data ujian" }]);
+            ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 30 }, { wch: 15 }, { wch: 18 }, { wch: 35 }, { wch: 22 }];
+            const wb = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(wb, ws, "Laporan_Ujian_XII");
+            XLSX.writeFile(wb, `Laporan_Monitoring_XII_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
+        };
+
+        // =====================================================================
+        // KONEKSI SERVER PUSAT & RENDER TABEL MONITORING
+        // =====================================================================
+        window.saveServerConnection = function () {
+            const roomId = document.getElementById('ctrl-server-room-id').value.trim();
+            const customJsonRaw = document.getElementById('ctrl-firebase-json').value.trim();
+
+            if (!roomId) {
+                alert('ID Ruang Server tidak boleh kosong!');
+                return;
+            }
+
+            if (customJsonRaw) {
+                try {
+                    const parsed = JSON.parse(customJsonRaw);
+                    if (!parsed.apiKey) throw new Error('apiKey tidak ditemukan');
+                    localStorage.setItem(storageKey('custom_firebase'), JSON.stringify(parsed));
+                } catch (err) {
+                    alert('Format JSON Firebase Config tidak valid! Pastikan menggunakan tanda kutip ganda (").');
+                    return;
+                }
+            }
+
+            // Simpan ID ruang khusus Kelas XII
+            localStorage.setItem(storageKey('room_id'), roomId);
+
+            const toast = document.getElementById('server-save-toast');
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                window.location.reload();
+            }, 1200);
+        };
+
+        window.copyMagicShareLink = function () {
+            const url = window.location.href.split('#')[0];
+            const out = document.getElementById('magic-link-output');
+            const box = document.getElementById('magic-link-box');
+            out.value = url;
+            box.classList.remove('hidden');
+            out.select();
+            document.execCommand('copy');
+        };
+
+        function renderAdminStudentsTable(sessions) {
+            const tbody = document.getElementById('admin-students-tbody');
+            const countBadge = document.getElementById('admin-active-count');
+            const statTotal = document.getElementById('stat-total');
+            const statActive = document.getElementById('stat-active');
+            const statBlocked = document.getElementById('stat-blocked');
+            const statFinished = document.getElementById('stat-finished');
+
+            const activeCount = sessions.filter(s => s.status === 'ACTIVE').length;
+            const blockedCount = sessions.filter(s => s.status === 'BLOCKED').length;
+            const finishedCount = sessions.filter(s => s.status === 'FINISHED').length;
+
+            if (countBadge) countBadge.textContent = sessions.length;
+            if (statTotal) statTotal.textContent = sessions.length;
+            if (statActive) statActive.textContent = activeCount;
+            if (statBlocked) statBlocked.textContent = blockedCount;
+            if (statFinished) statFinished.textContent = finishedCount;
+
+            if (!tbody) return;
+            if (sessions.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Belum ada peserta yang masuk ke sesi ujian.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = sessions.map((s) => {
+                let statusBadge = `<span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full text-xs">Sedang Ujian</span>`;
+                if (s.status === 'BLOCKED') {
+                    statusBadge = `<span class="bg-red-500/20 text-red-400 border border-red-500/30 px-2.5 py-0.5 rounded-full text-xs font-bold">TERBLOKIR</span>`;
+                } else if (s.status === 'FINISHED') {
+                    statusBadge = `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-xs">Selesai</span>`;
+                }
+
+                const unlockBtn = s.status === 'BLOCKED'
+                    ? `<button onclick="remoteUnlockStudent('${escapeHtml(s.docId)}')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-unlock mr-1"></i> Buka Blokir</button>`
+                    : `<span class="text-xs text-slate-500">-</span>`;
+
+                return `
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="px-4 py-3">
+                            <div class="font-semibold text-white">${escapeHtml(s.studentName)}</div>
+                            <div class="text-xs text-slate-400 font-mono">${escapeHtml(s.studentId)}</div>
+                        </td>
+                        <td class="px-4 py-3">${statusBadge}</td>
+                        <td class="px-4 py-3 font-mono font-bold ${s.violations > 0 ? 'text-amber-400' : 'text-slate-400'}">${s.violations || 0} / ${examConfig.maxViolations}</td>
+                        <td class="px-4 py-3 text-xs text-slate-400">${escapeHtml(s.lastReason || 'Ujian berlangsung normal')}</td>
+                        <td class="px-4 py-3 text-right">${unlockBtn}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        window.remoteUnlockStudent = async function (docId) {
+            if (!db || !currentUser) return;
+            try {
+                const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
+                await updateDoc(sessionRef, {
+                    status: 'ACTIVE',
+                    violations: 0,
+                    lastReason: 'Blokir dibuka jarak jauh oleh Pengawas',
+                    remoteUnlockedAt: Date.now(),
+                    updatedAt: Date.now()
+                });
+            } catch (e) {}
+        };
+
+        window.clearAllSessionsAdmin = async function () {
+            if (!db || !currentUser) return;
+            for (const s of allSessionsCache) {
+                try {
+                    await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', s.docId));
+                } catch (e) {}
+            }
+        };
+
+        // =====================================================================
+        // LOGIKA UJIAN SISWA, PENGUNCIAN LAYAR & PELANGGARAN
+        // =====================================================================
+        async function syncStudentSession(status, reason) {
+            const payload = {
+                studentName,
+                studentId,
+                status,
+                violations: violationCount,
+                lastReason: reason,
+                updatedAt: Date.now()
+            };
+
+            if (status === 'BLOCKED') {
+                localStorage.setItem(storageKey('blocked_state'), JSON.stringify(payload));
+            } else {
+                localStorage.removeItem(storageKey('blocked_state'));
+            }
+
+            if (db && currentUser && currentSessionDocId) {
+                try {
+                    const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', currentSessionDocId);
+                    await setDoc(sessionRef, payload, { merge: true });
+                } catch (e) {}
+            }
+        }
+
+        function checkPersistedBlock() {
+            try {
+                const blockedRaw = localStorage.getItem(storageKey('blocked_state'));
+                if (blockedRaw) {
+                    const data = JSON.parse(blockedRaw);
+                    studentName = data.studentName || 'Peserta';
+                    studentId = data.studentId || '-';
+                    violationCount = data.violations || examConfig.maxViolations;
+                    currentSessionDocId = `${studentId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+                    showBlockedResultScreen(data.lastReason || 'Sesi terblokir karena pelanggaran batas maksimal.');
+                }
+            } catch (e) {}
+        }
+
+        window.startExam = async function () {
+            const nameInput = document.getElementById('student-name').value.trim();
+            const idInput = document.getElementById('student-id').value.trim();
+            const errorBox = document.getElementById('lobby-error');
+
+            if (!nameInput || !idInput) {
+                errorBox.textContent = "Harap isi NISN dan Password Ujian terlebih dahulu!";
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            // Cek Whitelist jika diaktifkan oleh Pengawas
+            if (examConfig.strictWhitelist) {
+                const matched = registeredParticipants.find(
+                    p => p.nis.toLowerCase() === idInput.toLowerCase() && p.name.toLowerCase() === nameInput.toLowerCase()
+                );
+                if (!matched) {
+                    errorBox.textContent = "Akses Ditolak: NISN dan Password Anda tidak cocok dengan daftar peserta ujian terdaftar!";
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+            }
+
+            errorBox.classList.add('hidden');
+            studentName = nameInput;
+            studentId = idInput;
+            currentSessionDocId = `${studentId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+            violationCount = 0;
+            timeLeft = examConfig.durationMinutes * 60;
+            examActive = true;
+
+            document.getElementById('header-name').textContent = studentName;
+            document.getElementById('header-id').textContent = studentId;
+            document.getElementById('header-url-label').textContent = examConfig.examUrl.replace(/^https?:\/\//, '');
+            document.getElementById('violation-counter').textContent = `0 / ${examConfig.maxViolations}`;
+
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('exam-screen').classList.remove('hidden');
+
+            const frame = document.getElementById('exam-portal-frame');
+            frame.src = examConfig.examUrl;
+
+            requestFullscreenMode();
+            startTimer();
+            addSecurityLog(`Ujian dimulai oleh ${studentName} (${studentId})`, 'ok');
+            await syncStudentSession('ACTIVE', 'Sedang mengerjakan ujian');
+        };
+
+        function requestFullscreenMode() {
+            const elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch(() => {});
+            } else if (elem.webkitRequestFullscreen) {
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) {
+                elem.msRequestFullscreen();
+            }
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                if (!examActive) return;
+                timeLeft--;
+                updateTimerDisplay();
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    finishExam('Waktu Ujian Habis');
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const mins = Math.floor(Math.max(0, timeLeft) / 60);
+            const secs = Math.max(0, timeLeft) % 60;
+            document.getElementById('timer-display').textContent =
+                `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        }
+
+        function addSecurityLog(msg, type = 'warn') {
+            const logBox = document.getElementById('security-log');
+            if (!logBox) return;
+            const timeStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const div = document.createElement('div');
+            div.className = type === 'ok'
+                ? 'text-emerald-400 bg-emerald-500/10 p-2 rounded-lg border border-emerald-500/20'
+                : 'text-red-300 bg-red-500/15 p-2 rounded-lg border border-red-500/30';
+            div.textContent = `[${timeStr}] ${msg}`;
+            logBox.prepend(div);
+        }
+
+        function triggerViolation(reason) {
+            if (!examActive || isViolationModalOpen) return;
+
+            violationCount++;
+            document.getElementById('violation-counter').textContent = `${violationCount} / ${examConfig.maxViolations}`;
+            addSecurityLog(`PELANGGARAN #${violationCount}: ${reason}`, 'warn');
+
+            if (violationCount >= examConfig.maxViolations) {
+                syncStudentSession('BLOCKED', `Diblokir otomatis (${violationCount}x): ${reason}`);
+                showBlockedResultScreen(`DIBLOKIR OTOMATIS: Melanggar batas maksimal (${examConfig.maxViolations}x) - ${reason}`);
+                return;
+            }
+
+            syncStudentSession('ACTIVE', `Pelanggaran #${violationCount}: ${reason}`);
+            isViolationModalOpen = true;
+            document.getElementById('violation-reason').textContent = reason;
+            document.getElementById('modal-violation-count').textContent = `${violationCount} dari ${examConfig.maxViolations}`;
+            document.getElementById('violation-modal').classList.remove('hidden');
+        }
+
+        window.resumeExamFullscreen = function () {
+            isViolationModalOpen = false;
+            document.getElementById('violation-modal').classList.add('hidden');
+            requestFullscreenMode();
+        };
+
+        window.reloadPortalFrame = function () {
+            const frame = document.getElementById('exam-portal-frame');
+            if (frame) frame.src = examConfig.examUrl;
+        };
+
+        window.confirmSubmitExam = function () {
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        };
+
+        window.closeConfirmModal = function () {
+            document.getElementById('confirm-modal').classList.add('hidden');
+        };
+
+        window.finishExam = async function (reason = 'Selesai oleh Peserta') {
+            examActive = false;
+            clearInterval(timerInterval);
+            closeConfirmModal();
+            document.getElementById('violation-modal').classList.add('hidden');
+
+            if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+
+            await syncStudentSession('FINISHED', reason);
+
+            document.getElementById('exam-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+            document.getElementById('proctor-unlock-box').classList.add('hidden');
+            document.getElementById('btn-back-home').classList.remove('hidden');
+
+            document.getElementById('res-name').textContent = studentName;
+            document.getElementById('res-id').textContent = studentId;
+            document.getElementById('res-violations').textContent = `${violationCount} kali`;
+            document.getElementById('result-status-reason').textContent = `Status: ${reason}`;
+            document.getElementById('res-score').textContent = 'SELESAI & TERCATAT';
+            document.getElementById('res-score').className = 'text-base font-bold text-emerald-400';
+        };
+
+        function showBlockedResultScreen(reason) {
+            examActive = false;
+            isViolationModalOpen = false;
+            clearInterval(timerInterval);
+            document.getElementById('violation-modal').classList.add('hidden');
+            document.getElementById('lobby-screen').classList.add('hidden');
+            document.getElementById('exam-screen').classList.add('hidden');
+            document.getElementById('result-screen').classList.remove('hidden');
+
+            document.getElementById('result-icon').className = 'w-16 h-16 bg-red-500/20 text-red-400 rounded-2xl flex items-center justify-center mx-auto mb-4 text-3xl';
+            document.getElementById('result-icon').innerHTML = '<i class="fa-solid fa-ban"></i>';
+            document.getElementById('result-status-reason').textContent = reason;
+            document.getElementById('res-name').textContent = studentName;
+            document.getElementById('res-id').textContent = studentId;
+            document.getElementById('res-violations').textContent = `${violationCount} kali`;
+            document.getElementById('res-score').textContent = 'SESI DIBLOKIR';
+            document.getElementById('res-score').className = 'text-base font-bold text-red-400';
+
+            document.getElementById('proctor-unlock-box').classList.remove('hidden');
+            document.getElementById('btn-back-home').classList.add('hidden');
+        }
+
+        window.unlockExamByProctor = async function () {
+            const pinInput = document.getElementById('proctor-pin-input').value.trim();
+            const errText = document.getElementById('proctor-pin-error');
+            if (pinInput !== String(examConfig.proctorPin)) {
+                errText.classList.remove('hidden');
+                return;
+            }
+            errText.classList.add('hidden');
+            document.getElementById('proctor-pin-input').value = '';
+            applyRemoteUnlockOnStudent();
+            await syncStudentSession('ACTIVE', 'Blokir dibuka langsung oleh Pengawas');
+        };
+
+        function applyRemoteUnlockOnStudent() {
+            violationCount = 0;
+            examActive = true;
+            isViolationModalOpen = false;
+            localStorage.removeItem(storageKey('blocked_state'));
+
+            document.getElementById('violation-counter').textContent = `0 / ${examConfig.maxViolations}`;
+            document.getElementById('result-screen').classList.add('hidden');
+            document.getElementById('exam-screen').classList.remove('hidden');
+
+            const frame = document.getElementById('exam-portal-frame');
+            if (frame && (!frame.src || frame.src === 'about:blank')) {
+                frame.src = examConfig.examUrl;
+            }
+
+            requestFullscreenMode();
+            startTimer();
+            addSecurityLog('Blokir dibuka oleh Pengawas. Ujian dilanjutkan.', 'ok');
+        }
+
+        window.resetAndReload = function () {
+            localStorage.removeItem(storageKey('blocked_state'));
+            window.location.reload();
+        };
+
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Sensor Anti-Curang (Fullscreen, Pindah Tab, Shortcut, Klik Kanan)
+        document.addEventListener('fullscreenchange', () => {
+            if (examActive && !document.fullscreenElement) {
+                triggerViolation('Keluar dari mode Layar Penuh (Fullscreen)');
+            }
+        });
+
+        document.addEventListener('visibilitychange', () => {
+            if (examActive && document.hidden) {
+                triggerViolation('Berpindah tab atau meminimalkan browser');
+            }
+        });
+
+        window.addEventListener('blur', () => {
+            if (!examActive) return;
+            setTimeout(() => {
+                if (document.activeElement && document.activeElement.id === 'exam-portal-frame') return;
+                if (!document.hasFocus()) {
+                    triggerViolation('Membuka aplikasi lain atau kehilangan fokus layar ujian');
+                }
+            }, 150);
+        });
+
+        document.addEventListener('contextmenu', (e) => {
+            if (examActive) e.preventDefault();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (!examActive) return;
+            if (
+                e.key === 'F12' ||
+                (e.ctrlKey && e.shiftKey && ['I', 'J', 'C'].includes(e.key.toUpperCase())) ||
+                (e.ctrlKey && ['u', 's', 'c', 'v', 'x', 'p'].includes(e.key.toLowerCase()))
+            ) {
+                e.preventDefault();
+                triggerViolation(`Menekan tombol terlarang (${e.key})`);
+            }
+        });
+
+        // Jalankan inisialisasi saat halaman dimuat
+        loadLocalParticipants();
+        applyConfigToUI();
+        checkPersistedBlock();
+        initCloudSync();
+    </script>
+</body>
+</html>
