@@ -15,13 +15,11 @@
     <style>
         body {
             font-family: 'Inter', sans-serif;
-            /* Mencegah seleksi teks di seluruh halaman */
             user-select: none;
             -webkit-user-select: none;
             -moz-user-select: none;
             -ms-user-select: none;
         }
-        /* Animasi kedip untuk peringatan */
         @keyframes pulse-border {
             0%, 100% { border-color: rgba(239, 68, 68, 1); }
             50% { border-color: rgba(239, 68, 68, 0.3); }
@@ -37,7 +35,6 @@
          1. LAYAR LOBI / PERSIAPAN UJIAN (Tampil Sebelum Ujian Dimulai)
          ===================================================================== -->
     <div id="lobby-screen" class="flex-1 flex items-center justify-center p-4 relative">
-        <!-- Tombol Akses Ruang Kontrol Pengawas di Pojok Kanan Atas -->
         <button onclick="openProctorLogin()" class="absolute top-4 right-4 bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 hover:text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-xl transition flex items-center gap-2 shadow-lg">
             <i class="fa-solid fa-sliders text-indigo-400"></i>
             <span>Setting</span>
@@ -57,12 +54,12 @@
                 Portal Asesmen • <span id="lobby-school-title" class="text-indigo-400 font-medium">Kelas XII</span>
             </p>
 
-            <!-- Banner Pemberitahuan Jika Ujian Belum Diaktifkan oleh Admin -->
+            <!-- Banner Pemberitahuan Jika Ujian Belum Diaktifkan atau Mode Blokir Aktif -->
             <div id="lobby-closed-banner" class="hidden bg-rose-500/15 border border-rose-500/40 rounded-xl p-4 mb-5 flex items-start gap-3">
-                <i class="fa-solid fa-clock text-rose-400 text-lg mt-0.5"></i>
+                <i id="lobby-banner-icon" class="fa-solid fa-clock text-rose-400 text-lg mt-0.5"></i>
                 <div>
-                    <h3 class="text-rose-300 font-bold text-sm">Ujian Belum Aktif</h3>
-                    <p class="text-xs text-slate-300 mt-0.5">
+                    <h3 id="lobby-banner-title" class="text-rose-300 font-bold text-sm">Ujian Belum Aktif</h3>
+                    <p id="lobby-banner-desc" class="text-xs text-slate-300 mt-0.5">
                         Sesi ujian saat ini belum dibuka oleh Pengawas / Admin. Silakan tunggu hingga tombol mulai diaktifkan.
                     </p>
                 </div>
@@ -115,7 +112,6 @@
     <!-- =====================================================================
          1B. MODAL LOGIN & RUANG ADMIN KONTROL (PROCTOR & LIVE MONITORING)
          ===================================================================== -->
-    <!-- Modal Login PIN Ruang Kontrol -->
     <div id="proctor-login-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 flex items-center justify-center p-4">
         <div class="max-w-sm w-full bg-slate-800 border border-slate-700 rounded-2xl p-6 shadow-2xl">
             <div class="flex items-center justify-between mb-4">
@@ -138,7 +134,7 @@
         </div>
     </div>
 
-    <!-- Layar Ruang Admin Kontrol (Pengaturan + Monitoring Siswa Real-Time) -->
+    <!-- Layar Ruang Admin Kontrol -->
     <div id="control-room-screen" class="hidden flex-1 flex items-center justify-center p-3 sm:p-6">
         <div class="max-w-5xl w-full bg-slate-800 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden flex flex-col">
             <!-- Header Ruang Admin -->
@@ -180,7 +176,7 @@
 
             <!-- TAB 1: MONITORING SISWA REAL-TIME -->
             <div id="admin-tab-monitor" class="p-6 space-y-5">
-                <!-- Panel Kontrol Status Aktif / Belum Aktif Ujian -->
+                <!-- Panel Kontrol Status Aktif / Belum Aktif / Mode Blokir Ujian -->
                 <div id="exam-status-control-card" class="bg-slate-900 border border-emerald-500/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div class="flex items-center gap-3">
                         <div id="exam-status-icon-box" class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0">
@@ -198,31 +194,38 @@
                             </p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <button id="btn-set-exam-active" onclick="setExamOpenStatus(true)" class="bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button id="btn-set-exam-active" onclick="setExamMode('active')" class="bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow">
                             <i class="fa-solid fa-play"></i> Aktifkan Ujian
                         </button>
-                        <button id="btn-set-exam-inactive" onclick="setExamOpenStatus(false)" class="bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
-                            <i class="fa-solid fa-ban"></i> Belum Aktif
+                        <button id="btn-set-exam-inactive" onclick="setExamMode('inactive')" class="bg-slate-800 hover:bg-amber-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-pause"></i> Belum Aktif
+                        </button>
+                        <button id="btn-set-exam-blocked" onclick="setExamMode('blocked')" class="bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-shield-halved"></i> Mode Blokir
                         </button>
                     </div>
                 </div>
 
-                <!-- Ringkasan Statistik -->
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <!-- Ringkasan Statistik (5 Kolom termasuk Belum Login) -->
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
                     <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
                         <span class="text-xs text-slate-400 block">Total Peserta</span>
                         <span id="stat-total" class="text-xl font-bold text-white">0</span>
+                    </div>
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
+                        <span class="text-xs text-slate-400 block">Belum Login</span>
+                        <span id="stat-waiting" class="text-xl font-bold text-slate-400">0</span>
                     </div>
                     <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
                         <span class="text-xs text-slate-400 block">Sedang Ujian</span>
                         <span id="stat-active" class="text-xl font-bold text-indigo-400">0</span>
                     </div>
                     <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
-                        <span class="text-xs text-slate-400 block">Terblokir (Curang)</span>
+                        <span class="text-xs text-slate-400 block">Terblokir</span>
                         <span id="stat-blocked" class="text-xl font-bold text-red-400">0</span>
                     </div>
-                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5">
+                    <div class="bg-slate-900 border border-slate-700 rounded-xl p-3.5 col-span-2 sm:col-span-1">
                         <span class="text-xs text-slate-400 block">Selesai Ujian</span>
                         <span id="stat-finished" class="text-xl font-bold text-emerald-400">0</span>
                     </div>
@@ -239,35 +242,46 @@
                     </button>
                 </div>
 
-                <!-- Header Tabel & Aksi Massal -->
+                <!-- Header Tabel, Filter & Aksi Massal -->
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h3 class="text-sm font-semibold text-white">Daftar Aktivitas Peserta Ujian</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h3 class="text-sm font-semibold text-white">Daftar Peserta & Status Ujian</h3>
+                        <select id="monitor-status-filter" onchange="renderAdminStudentsTable()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-300 focus:outline-none focus:border-indigo-500">
+                            <option value="ALL">Semua Status</option>
+                            <option value="ACTIVE">Sedang Ujian</option>
+                            <option value="BLOCKED">Terblokir</option>
+                            <option value="WAITING">Belum Login</option>
+                            <option value="FINISHED">Selesai</option>
+                        </select>
+                        <input type="text" id="monitor-search-input" oninput="renderAdminStudentsTable()" placeholder="Cari NISN / Password..." class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-indigo-500">
+                    </div>
                     <div class="flex flex-wrap gap-2">
                         <button onclick="exportMonitoringReportExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
                             <i class="fa-solid fa-file-excel mr-1"></i> Ekspor Laporan Ujian (.xlsx)
                         </button>
                         <button onclick="clearAllSessionsAdmin()" class="bg-slate-700 hover:bg-red-600/80 text-slate-200 hover:text-white text-xs px-3 py-1.5 rounded-lg transition">
-                            <i class="fa-solid fa-trash-can mr-1"></i> Bersihkan Riwayat Sesi
+                            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Status Ujian
                         </button>
                     </div>
                 </div>
 
                 <!-- Tabel Peserta -->
-                <div class="overflow-x-auto bg-slate-900 border border-slate-700 rounded-xl">
+                <div class="overflow-x-auto bg-slate-900 border border-slate-700 rounded-xl max-h-96 overflow-y-auto">
                     <table class="w-full text-left text-xs sm:text-sm">
-                        <thead class="bg-slate-950/60 text-slate-400 uppercase text-[11px] border-b border-slate-700">
+                        <thead class="bg-slate-950/80 text-slate-400 uppercase text-[11px] border-b border-slate-700 sticky top-0">
                             <tr>
+                                <th class="px-4 py-3">No</th>
                                 <th class="px-4 py-3">NISN & Password</th>
                                 <th class="px-4 py-3">Status</th>
                                 <th class="px-4 py-3">Pelanggaran</th>
-                                <th class="px-4 py-3">Catatan Terakhir</th>
+                                <th class="px-4 py-3">Keterangan</th>
                                 <th class="px-4 py-3 text-right">Kontrol Admin</th>
                             </tr>
                         </thead>
                         <tbody id="admin-students-tbody" class="divide-y divide-slate-800 text-slate-300">
                             <tr>
-                                <td colspan="5" class="px-4 py-8 text-center text-slate-500">
-                                    Belum ada peserta yang masuk ke sesi ujian.
+                                <td colspan="6" class="px-4 py-8 text-center text-slate-500">
+                                    Belum ada data peserta. Silakan impor/tambah di tab Data Peserta atau tunggu siswa login.
                                 </td>
                             </tr>
                         </tbody>
@@ -277,7 +291,6 @@
 
             <!-- TAB 1B: DATA PESERTA TERDAFTAR (WHITELIST & EKSPOR/IMPOR EXCEL) -->
             <div id="admin-tab-participants" class="hidden p-6 space-y-5">
-                <!-- Toggle Validasi Login -->
                 <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3">
                     <div>
                         <h3 class="text-sm font-semibold text-white">Kunci Login Khusus Peserta Terdaftar (Whitelist)</h3>
@@ -289,7 +302,6 @@
                     </label>
                 </div>
 
-                <!-- Bar Impor & Ekspor Data Peserta -->
                 <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/60 border border-slate-700/80 rounded-xl p-4">
                     <div class="flex flex-wrap items-center gap-2">
                         <label class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-xl cursor-pointer transition flex items-center gap-1.5">
@@ -310,7 +322,6 @@
                     </div>
                 </div>
 
-                <!-- Form Tambah Peserta Satuan -->
                 <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
                     <input type="text" id="new-part-nis" placeholder="Password" class="bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
                     <input type="text" id="new-part-name" placeholder="NISN Siswa" class="sm:col-span-2 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500">
@@ -319,7 +330,6 @@
                     </button>
                 </div>
 
-                <!-- Tabel Daftar Peserta Terdaftar -->
                 <div class="overflow-x-auto bg-slate-900 border border-slate-700 rounded-xl max-h-72 overflow-y-auto">
                     <table class="w-full text-left text-xs sm:text-sm">
                         <thead class="bg-slate-950/80 text-slate-400 uppercase text-[11px] border-b border-slate-700 sticky top-0">
@@ -394,13 +404,13 @@
                 </div>
             </div>
 
-            <!-- TAB 3: KONEKSI SERVER PUSAT (AGAR SEMUA PERANGKAT MENYATU DI 1 SERVER) -->
+            <!-- TAB 3: KONEKSI SERVER PUSAT -->
             <div id="admin-tab-server" class="hidden p-6 space-y-5">
                 <div class="bg-indigo-950/40 border border-indigo-500/30 rounded-xl p-4 space-y-2 text-xs text-slate-300">
                     <h3 class="text-sm font-bold text-indigo-400 flex items-center gap-2">
                         <i class="fa-solid fa-circle-nodes"></i> Server Pusat Khusus Kelas XII
                     </h3>
-                    <p>Konfigurasi Firebase proyek <strong>terunaxii</strong> sudah tertanam otomatis di dalam aplikasi ini. Anda juga dapat menyalin link berbagi atau mengganti ID ruang server di bawah ini.</p>
+                    <p>Konfigurasi Firebase proyek <strong>terunaxii</strong> dengan ruang server <strong>Kelas XII</strong> (<code>smansaterunaXII-2026</code>) sudah tertanam otomatis. Anda juga dapat menyalin link berbagi atau mengganti ID ruang server di bawah ini.</p>
                 </div>
 
                 <div>
@@ -451,7 +461,6 @@
          2. LAYAR UJIAN UTAMA (Terkunci Fullscreen + Portal SMAN 1 Teruna)
          ===================================================================== -->
     <div id="exam-screen" class="hidden flex-1 flex flex-col h-screen">
-        <!-- Header Status Keamanan & Waktu -->
         <header class="bg-slate-950 border-b border-slate-800 px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 shrink-0">
             <div class="flex items-center gap-2.5">
                 <div class="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center border border-emerald-500/30">
@@ -468,7 +477,6 @@
                 </div>
             </div>
 
-            <!-- Indikator Pelanggaran & Timer -->
             <div class="flex items-center gap-2 sm:gap-3">
                 <div id="violation-badge" class="bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-xl flex items-center gap-1.5 text-xs">
                     <i class="fa-solid fa-shield-virus text-amber-400"></i>
@@ -491,9 +499,7 @@
             </div>
         </header>
 
-        <!-- Konten Utama: Iframe Portal Asesmen + Panel Log Pengawas -->
         <main class="flex-1 flex flex-col lg:flex-row overflow-hidden relative">
-            <!-- Area Portal Ujian Sekolah -->
             <div class="flex-1 relative bg-white flex flex-col">
                 <iframe 
                     id="exam-portal-frame"
@@ -504,7 +510,6 @@
                 </iframe>
             </div>
 
-            <!-- Panel Log Keamanan Real-time (Samping Kanan pada Desktop) -->
             <aside class="w-full lg:w-72 bg-slate-950 border-t lg:border-t-0 lg:border-l border-slate-800 p-3.5 flex flex-col shrink-0 max-h-40 lg:max-h-none">
                 <h3 class="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-2">
                     <i class="fa-solid fa-eye text-indigo-400"></i> Log Pengawas Real-Time
@@ -519,7 +524,7 @@
     </div>
 
     <!-- =====================================================================
-         3. MODAL PERINGATAN PELANGGARAN (Muncul Saat Peserta Keluar Layar/Tab)
+         3. MODAL PERINGATAN PELANGGARAN
          ===================================================================== -->
     <div id="violation-modal" class="hidden fixed inset-0 bg-slate-950/95 backdrop-blur-md z-50 flex items-center justify-center p-4">
         <div class="max-w-md w-full bg-slate-900 border-2 border-red-500 violation-border rounded-2xl p-6 text-center shadow-2xl">
@@ -597,7 +602,6 @@
                 </div>
             </div>
 
-            <!-- Panel Buka Blokir Khusus Pengawas (Muncul jika status DIBLOKIR) -->
             <div id="proctor-unlock-box" class="hidden bg-red-950/40 border border-red-500/40 rounded-xl p-4 mb-5 text-left">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 flex items-center gap-2 mb-2">
                     <i class="fa-solid fa-key"></i> Akses Pengawas / Proktor
@@ -624,18 +628,16 @@
     </div>
 
     <!-- =====================================================================
-         LOGIKA JAVASCRIPT KEAMANAN, PORTAL UJIAN & CLOUD ADMIN SYNC (KELAS XII)
+         LOGIKA JAVASCRIPT KEAMANAN, PORTAL UJIAN & CLOUD ADMIN SYNC
          ===================================================================== -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // PENYIMPANAN LOKAL KHUSUS KELAS XII
         const STORAGE_PREFIX = 'terunaxii_xii_';
         const storageKey = (key) => STORAGE_PREFIX + key;
 
-        // Konfigurasi Default Ruang Kontrol
         const DEFAULT_CONFIG = {
             schoolName: "SMAN 1 Teruna",
             examUrl: "https://smart.smansateruna.sch.id/assesmen/",
@@ -643,18 +645,22 @@
             durationMinutes: 90,
             maxViolations: 3,
             strictWhitelist: false,
-            examOpen: true
+            examOpen: true,
+            examMode: "active"
         };
 
-        // Memuat Konfigurasi awal
         let examConfig = { ...DEFAULT_CONFIG };
         let registeredParticipants = [];
         try {
             const savedCfg = JSON.parse(localStorage.getItem(storageKey('config')));
-            if (savedCfg) examConfig = { ...DEFAULT_CONFIG, ...savedCfg };
+            if (savedCfg) {
+                examConfig = { ...DEFAULT_CONFIG, ...savedCfg };
+                if (!savedCfg.examMode) {
+                    examConfig.examMode = savedCfg.examOpen === false ? 'inactive' : 'active';
+                }
+            }
         } catch (e) {}
 
-        // State Ujian
         let examActive = false;
         let violationCount = 0;
         let timeLeft = examConfig.durationMinutes * 60;
@@ -665,7 +671,6 @@
         let currentSessionDocId = null;
         let allSessionsCache = [];
 
-        // Inisialisasi Firebase Khusus Server Kelas XII
         const FIREBASE_CONFIG_XII = {
             apiKey: "AIzaSyCU294whGdxtaPvIO2VDAh7yk2zBxRk74g",
             authDomain: "terunaxii.firebaseapp.com",
@@ -678,11 +683,8 @@
 
         let db = null;
         let currentUser = null;
-
-        // ID ruang khusus Kelas XII
         let appId = localStorage.getItem(storageKey('room_id')) || 'smansaterunaXII-2026';
 
-        // Mengambil konfigurasi Firebase aktif (custom jika diatur admin, atau default Kelas XII)
         function getActiveFirebaseConfig() {
             try {
                 const custom = localStorage.getItem(storageKey('custom_firebase'));
@@ -694,7 +696,11 @@
             return FIREBASE_CONFIG_XII;
         }
 
-        // Menyelaraskan tampilan dengan konfigurasi terbaru
+        function resolveCurrentExamMode() {
+            if (examConfig.examMode) return examConfig.examMode;
+            return examConfig.examOpen === false ? 'inactive' : 'active';
+        }
+
         function applyConfigToUI() {
             const schoolTitle = document.getElementById('lobby-school-title');
             const lobbyUrl = document.getElementById('lobby-exam-url');
@@ -729,55 +735,87 @@
                 whiteLabel.className = examConfig.strictWhitelist ? "text-xs font-bold text-emerald-400" : "text-xs font-bold text-slate-400";
             }
 
-            // Sinkronisasi Status Aktif / Belum Aktif Ujian pada Lobi & Panel Admin
-            const isOpen = examConfig.examOpen !== false;
+            const currentMode = resolveCurrentExamMode();
             const closedBanner = document.getElementById('lobby-closed-banner');
+            const bannerIcon = document.getElementById('lobby-banner-icon');
+            const bannerTitle = document.getElementById('lobby-banner-title');
+            const bannerDesc = document.getElementById('lobby-banner-desc');
             const startBtn = document.getElementById('btn-start-exam');
+
             const statusCard = document.getElementById('exam-status-control-card');
             const statusIconBox = document.getElementById('exam-status-icon-box');
             const statusBadge = document.getElementById('admin-exam-status-badge');
             const statusDesc = document.getElementById('admin-exam-status-desc');
             const btnActive = document.getElementById('btn-set-exam-active');
             const btnInactive = document.getElementById('btn-set-exam-inactive');
+            const btnBlocked = document.getElementById('btn-set-exam-blocked');
 
-            if (closedBanner) closedBanner.classList.toggle('hidden', isOpen);
-            if (startBtn) {
-                startBtn.disabled = !isOpen;
-                if (isOpen) {
-                    startBtn.className = "w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 text-base";
-                    startBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Mulai Ujian & Kunci Layar`;
-                } else {
-                    startBtn.className = "w-full bg-slate-700 text-slate-400 cursor-not-allowed border border-slate-600 font-semibold py-3.5 px-6 rounded-xl transition flex items-center justify-center gap-2 text-base";
-                    startBtn.innerHTML = `<i class="fa-solid fa-ban text-rose-400"></i> Ujian Belum Aktif`;
+            if (closedBanner && bannerIcon && bannerTitle && bannerDesc) {
+                if (currentMode === 'active') {
+                    closedBanner.classList.add('hidden');
+                } else if (currentMode === 'inactive') {
+                    closedBanner.className = "bg-amber-500/15 border border-amber-500/40 rounded-xl p-4 mb-5 flex items-start gap-3";
+                    bannerIcon.className = "fa-solid fa-clock text-amber-400 text-lg mt-0.5";
+                    bannerTitle.className = "text-amber-300 font-bold text-sm";
+                    bannerTitle.textContent = "Ujian Belum Aktif";
+                    bannerDesc.textContent = "Sesi ujian saat ini belum dibuka oleh Pengawas / Admin. Silakan tunggu hingga tombol mulai diaktifkan.";
+                } else if (currentMode === 'blocked') {
+                    closedBanner.className = "bg-red-500/15 border border-red-500/40 rounded-xl p-4 mb-5 flex items-start gap-3";
+                    bannerIcon.className = "fa-solid fa-shield-halved text-red-400 text-lg mt-0.5";
+                    bannerTitle.className = "text-red-300 font-bold text-sm";
+                    bannerTitle.textContent = "Mode Blokir Aktif";
+                    bannerDesc.textContent = "Akses ujian sedang dikunci / diblokir penuh oleh Pengawas. Hubungi pengawas ruangan untuk informasi lebih lanjut.";
                 }
             }
 
-            if (statusCard && statusIconBox && statusBadge && statusDesc && btnActive && btnInactive) {
-                if (isOpen) {
+            if (startBtn) {
+                startBtn.disabled = currentMode !== 'active';
+                if (currentMode === 'active') {
+                    startBtn.className = "w-full bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 text-white font-semibold py-3.5 px-6 rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center justify-center gap-2 text-base";
+                    startBtn.innerHTML = `<i class="fa-solid fa-lock"></i> Mulai Ujian & Kunci Layar`;
+                } else if (currentMode === 'inactive') {
+                    startBtn.className = "w-full bg-slate-700 text-slate-400 cursor-not-allowed border border-slate-600 font-semibold py-3.5 px-6 rounded-xl transition flex items-center justify-center gap-2 text-base";
+                    startBtn.innerHTML = `<i class="fa-solid fa-clock text-amber-400"></i> Ujian Belum Aktif`;
+                } else {
+                    startBtn.className = "w-full bg-red-950/60 text-red-300 cursor-not-allowed border border-red-500/40 font-semibold py-3.5 px-6 rounded-xl transition flex items-center justify-center gap-2 text-base";
+                    startBtn.innerHTML = `<i class="fa-solid fa-ban text-red-400"></i> Mode Blokir Aktif`;
+                }
+            }
+
+            if (statusCard && statusIconBox && statusBadge && statusDesc && btnActive && btnInactive && btnBlocked) {
+                const inactiveBtnStyle = "bg-slate-800 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5";
+                btnActive.className = `${inactiveBtnStyle} hover:bg-emerald-600`;
+                btnInactive.className = `${inactiveBtnStyle} hover:bg-amber-600`;
+                btnBlocked.className = `${inactiveBtnStyle} hover:bg-red-600`;
+
+                if (currentMode === 'active') {
                     statusCard.className = "bg-slate-900 border border-emerald-500/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3";
                     statusIconBox.className = "w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0";
                     statusIconBox.innerHTML = `<i class="fa-solid fa-circle-play text-lg"></i>`;
                     statusBadge.className = "text-[11px] font-bold bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full";
                     statusBadge.textContent = "AKTIF (DIBUKA)";
                     statusDesc.textContent = "Siswa dapat login dan memulai ujian sekarang.";
-
                     btnActive.className = "bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow";
-                    btnInactive.className = "bg-slate-800 hover:bg-rose-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5";
-                } else {
-                    statusCard.className = "bg-slate-900 border border-rose-500/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3";
-                    statusIconBox.className = "w-10 h-10 rounded-xl bg-rose-500/20 text-rose-400 flex items-center justify-center shrink-0";
-                    statusIconBox.innerHTML = `<i class="fa-solid fa-ban text-lg"></i>`;
-                    statusBadge.className = "text-[11px] font-bold bg-rose-500/20 text-rose-400 border border-rose-500/30 px-2.5 py-0.5 rounded-full";
+                } else if (currentMode === 'inactive') {
+                    statusCard.className = "bg-slate-900 border border-amber-500/40 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3";
+                    statusIconBox.className = "w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center shrink-0";
+                    statusIconBox.innerHTML = `<i class="fa-solid fa-pause text-lg"></i>`;
+                    statusBadge.className = "text-[11px] font-bold bg-amber-500/20 text-amber-400 border border-amber-500/30 px-2.5 py-0.5 rounded-full";
                     statusBadge.textContent = "BELUM AKTIF (DITUTUP)";
-                    statusDesc.textContent = "Akses ujian dikunci sementara. Siswa tidak dapat memulai ujian.";
-
-                    btnActive.className = "bg-slate-800 hover:bg-emerald-600 text-slate-300 hover:text-white border border-slate-700 text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5";
-                    btnInactive.className = "bg-rose-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow";
+                    statusDesc.textContent = "Akses lobi ujian ditutup sementara. Siswa baru belum dapat memulai ujian.";
+                    btnInactive.className = "bg-amber-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow";
+                } else if (currentMode === 'blocked') {
+                    statusCard.className = "bg-slate-900 border border-red-500/50 rounded-xl p-4 flex flex-wrap items-center justify-between gap-3";
+                    statusIconBox.className = "w-10 h-10 rounded-xl bg-red-500/20 text-red-400 flex items-center justify-center shrink-0";
+                    statusIconBox.innerHTML = `<i class="fa-solid fa-shield-halved text-lg"></i>`;
+                    statusBadge.className = "text-[11px] font-bold bg-red-500/20 text-red-400 border border-red-500/30 px-2.5 py-0.5 rounded-full";
+                    statusBadge.textContent = "MODE BLOKIR AKTIF";
+                    statusDesc.textContent = "Seluruh akses ujian & layar siswa sedang diblokir penuh oleh Pengawas.";
+                    btnBlocked.className = "bg-red-600 text-white text-xs font-semibold px-3.5 py-2 rounded-xl transition flex items-center gap-1.5 shadow";
                 }
             }
         }
 
-        // Inisialisasi Firebase & Sinkronisasi Real-Time
         async function initCloudSync() {
             try {
                 const cfg = getActiveFirebaseConfig();
@@ -797,17 +835,25 @@
                 currentUser = auth.currentUser;
                 updateServerStatusBadge(true);
 
-                // Dengarkan perubahan konfigurasi global dari server
                 const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
                 onSnapshot(configDocRef, (snap) => {
                     if (snap.exists()) {
-                        examConfig = { ...DEFAULT_CONFIG, ...snap.data() };
+                        const data = snap.data();
+                        examConfig = { ...DEFAULT_CONFIG, ...data };
+                        if (!data.examMode) {
+                            examConfig.examMode = data.examOpen === false ? 'inactive' : 'active';
+                        }
                         localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
                         applyConfigToUI();
+
+                        if (resolveCurrentExamMode() === 'blocked' && examActive) {
+                            const reason = 'DIBLOKIR PENGATURAN PUSAT: Pengawas mengaktifkan Mode Blokir.';
+                            syncStudentSession('BLOCKED', reason);
+                            showBlockedResultScreen(reason);
+                        }
                     }
                 });
 
-                // Dengarkan daftar peserta terdaftar (Whitelist)
                 const partColRef = collection(db, 'artifacts', appId, 'public', 'data', 'exam_participants');
                 onSnapshot(partColRef, (snapshot) => {
                     const list = [];
@@ -815,9 +861,9 @@
                     registeredParticipants = list;
                     localStorage.setItem(storageKey('participants'), JSON.stringify(list));
                     renderRegisteredParticipantsTable();
+                    renderAdminStudentsTable();
                 });
 
-                // Dengarkan seluruh sesi siswa secara real-time untuk Ruang Admin & Remote Unlock
                 const sessionsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'exam_sessions');
                 onSnapshot(sessionsColRef, (snapshot) => {
                     const sessions = [];
@@ -825,17 +871,26 @@
                         const data = { docId: docSnap.id, ...docSnap.data() };
                         sessions.push(data);
 
-                        // Jika perangkat siswa ini sedang terblokir dan admin membuka blokir dari jarak jauh
-                        if (currentSessionDocId && docSnap.id === currentSessionDocId && data.status === 'ACTIVE' && data.remoteUnlockedAt) {
-                            const lastHandled = sessionStorage.getItem(storageKey('last_remote_unlock'));
-                            if (String(data.remoteUnlockedAt) !== String(lastHandled)) {
-                                sessionStorage.setItem(storageKey('last_remote_unlock'), String(data.remoteUnlockedAt));
-                                applyRemoteUnlockOnStudent();
+                        if (currentSessionDocId && docSnap.id === currentSessionDocId) {
+                            if (data.status === 'BLOCKED' && examActive) {
+                                showBlockedResultScreen(data.lastReason || 'Sesi Anda diblokir oleh Pengawas.');
+                            } else if (data.status === 'ACTIVE' && data.remoteUnlockedAt) {
+                                const lastHandled = sessionStorage.getItem(storageKey('last_remote_unlock'));
+                                if (String(data.remoteUnlockedAt) !== String(lastHandled)) {
+                                    sessionStorage.setItem(storageKey('last_remote_unlock'), String(data.remoteUnlockedAt));
+                                    applyRemoteUnlockOnStudent();
+                                }
+                            } else if (data.status === 'WAITING' || data.status === undefined) {
+                                const lastFinishedState = sessionStorage.getItem(storageKey('was_finished'));
+                                if (lastFinishedState === 'true') {
+                                    sessionStorage.removeItem(storageKey('was_finished'));
+                                    window.location.reload();
+                                }
                             }
                         }
                     });
                     allSessionsCache = sessions;
-                    renderAdminStudentsTable(sessions);
+                    renderAdminStudentsTable();
                 });
             } catch (err) {
                 console.warn("Mode offline lokal aktif:", err);
@@ -861,18 +916,65 @@
             }
         }
 
-        // =====================================================================
-        // FUNGSI KONTROL RUANG ADMIN & MONITORING
-        // =====================================================================
-        window.setExamOpenStatus = async function (isOpen) {
-            examConfig.examOpen = !!isOpen;
+        function getMergedMonitoringList() {
+            const mergedMap = new Map();
+
+            registeredParticipants.forEach((p) => {
+                const docId = p.nis.replace(/[^a-zA-Z0-9_-]/g, '_');
+                mergedMap.set(docId, {
+                    docId,
+                    studentName: p.name,
+                    studentId: p.nis,
+                    status: 'WAITING',
+                    violations: 0,
+                    lastReason: 'Belum masuk ke halaman ujian',
+                    updatedAt: null
+                });
+            });
+
+            allSessionsCache.forEach((s) => {
+                const docId = s.docId || String(s.studentId || '').replace(/[^a-zA-Z0-9_-]/g, '_');
+                const existing = mergedMap.get(docId);
+                mergedMap.set(docId, {
+                    docId,
+                    studentName: s.studentName || (existing ? existing.studentName : '-'),
+                    studentId: s.studentId || (existing ? existing.studentId : '-'),
+                    status: s.status || 'WAITING',
+                    violations: s.violations || 0,
+                    lastReason: s.lastReason || '-',
+                    updatedAt: s.updatedAt || null
+                });
+            });
+
+            return Array.from(mergedMap.values());
+        }
+
+        window.setExamMode = async function (mode) {
+            examConfig.examMode = mode;
+            examConfig.examOpen = mode === 'active';
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
             applyConfigToUI();
 
             if (db && currentUser) {
                 try {
                     const configDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_settings', 'global');
-                    await setDoc(configDocRef, { examOpen: examConfig.examOpen }, { merge: true });
+                    await setDoc(configDocRef, {
+                        examMode: examConfig.examMode,
+                        examOpen: examConfig.examOpen
+                    }, { merge: true });
+
+                    if (mode === 'blocked') {
+                        for (const s of allSessionsCache) {
+                            if (s.status === 'ACTIVE') {
+                                const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', s.docId);
+                                await updateDoc(sessionRef, {
+                                    status: 'BLOCKED',
+                                    lastReason: 'Diblokir massal (Mode Blokir diaktifkan Pengawas)',
+                                    updatedAt: Date.now()
+                                });
+                            }
+                        }
+                    }
                 } catch (e) {}
             }
         };
@@ -896,6 +998,7 @@
             closeProctorLogin();
             applyConfigToUI();
             renderRegisteredParticipantsTable();
+            renderAdminStudentsTable();
             document.getElementById('lobby-screen').classList.add('hidden');
             document.getElementById('control-room-screen').classList.remove('hidden');
             switchAdminTab('monitor');
@@ -947,6 +1050,7 @@
 
             localStorage.setItem(storageKey('config'), JSON.stringify(examConfig));
             applyConfigToUI();
+            renderAdminStudentsTable();
 
             if (db && currentUser) {
                 try {
@@ -972,15 +1076,13 @@
             }
         };
 
-        // =====================================================================
-        // MANAJEMEN DATA PESERTA TERDAFTAR (WHITELIST & EXCEL XLSX)
-        // =====================================================================
         function loadLocalParticipants() {
             try {
                 const saved = JSON.parse(localStorage.getItem(storageKey('participants')));
                 if (Array.isArray(saved)) registeredParticipants = saved;
             } catch (e) {}
             renderRegisteredParticipantsTable();
+            renderAdminStudentsTable();
         }
 
         function renderRegisteredParticipantsTable() {
@@ -1037,6 +1139,7 @@
 
             localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
             renderRegisteredParticipantsTable();
+            renderAdminStudentsTable();
             nisInput.value = '';
             nameInput.value = '';
 
@@ -1052,6 +1155,7 @@
             registeredParticipants = registeredParticipants.filter(p => p.nis !== nis);
             localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
             renderRegisteredParticipantsTable();
+            renderAdminStudentsTable();
 
             if (db && currentUser) {
                 try {
@@ -1066,6 +1170,7 @@
             registeredParticipants = [];
             localStorage.setItem(storageKey('participants'), JSON.stringify([]));
             renderRegisteredParticipantsTable();
+            renderAdminStudentsTable();
 
             if (db && currentUser) {
                 for (const p of oldList) {
@@ -1088,7 +1193,7 @@
             ws['!cols'] = [{ wch: 18 }, { wch: 35 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Format_Peserta");
-            XLSX.writeFile(wb, "Format_Peserta_Ujian_XII.xlsx");
+            XLSX.writeFile(wb, "Format_Peserta_Ujian_Kelas_XII.xlsx");
         };
 
         window.importParticipantsExcel = function (event) {
@@ -1132,6 +1237,7 @@
 
                     localStorage.setItem(storageKey('participants'), JSON.stringify(registeredParticipants));
                     renderRegisteredParticipantsTable();
+                    renderAdminStudentsTable();
                     event.target.value = '';
                 } catch (err) {
                     console.error("Gagal membaca file Excel:", err);
@@ -1151,30 +1257,34 @@
             ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 35 }];
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "Data_Peserta");
-            XLSX.writeFile(wb, `Data_Peserta_XII_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
+            XLSX.writeFile(wb, `Data_Peserta_Kelas_XII_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
         };
 
         window.exportMonitoringReportExcel = function () {
             if (typeof XLSX === 'undefined') return;
-            const rows = allSessionsCache.map((s, idx) => ({
+            const mergedList = getMergedMonitoringList();
+            const statusMap = {
+                'WAITING': 'Belum Login',
+                'ACTIVE': 'Sedang Ujian',
+                'BLOCKED': 'Terblokir',
+                'FINISHED': 'Selesai'
+            };
+            const rows = mergedList.map((s, idx) => ({
                 "No": idx + 1,
                 "Password": s.studentId || '-',
                 "NISN": s.studentName || '-',
-                "Status": s.status || '-',
+                "Status": statusMap[s.status] || s.status,
                 "Jumlah Pelanggaran": s.violations || 0,
-                "Catatan Terakhir": s.lastReason || '-',
+                "Keterangan": s.lastReason || '-',
                 "Waktu Update": s.updatedAt ? new Date(s.updatedAt).toLocaleString('id-ID') : '-'
             }));
-            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "Info": "Belum ada data ujian" }]);
+            const ws = XLSX.utils.json_to_sheet(rows.length ? rows : [{ "Info": "Belum ada data peserta" }]);
             ws['!cols'] = [{ wch: 6 }, { wch: 18 }, { wch: 30 }, { wch: 15 }, { wch: 18 }, { wch: 35 }, { wch: 22 }];
             const wb = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(wb, ws, "Laporan_Ujian_XII");
-            XLSX.writeFile(wb, `Laporan_Monitoring_XII_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
+            XLSX.utils.book_append_sheet(wb, ws, "Laporan_Ujian");
+            XLSX.writeFile(wb, `Laporan_Monitoring_Kelas_XII_${examConfig.schoolName.replace(/\s+/g, '_')}.xlsx`);
         };
 
-        // =====================================================================
-        // KONEKSI SERVER PUSAT & RENDER TABEL MONITORING
-        // =====================================================================
         window.saveServerConnection = function () {
             const roomId = document.getElementById('ctrl-server-room-id').value.trim();
             const customJsonRaw = document.getElementById('ctrl-firebase-json').value.trim();
@@ -1195,9 +1305,7 @@
                 }
             }
 
-            // Simpan ID ruang khusus Kelas XII
             localStorage.setItem(storageKey('room_id'), roomId);
-
             const toast = document.getElementById('server-save-toast');
             toast.classList.remove('hidden');
 
@@ -1216,56 +1324,97 @@
             document.execCommand('copy');
         };
 
-        function renderAdminStudentsTable(sessions) {
+        window.renderAdminStudentsTable = function () {
             const tbody = document.getElementById('admin-students-tbody');
             const countBadge = document.getElementById('admin-active-count');
             const statTotal = document.getElementById('stat-total');
+            const statWaiting = document.getElementById('stat-waiting');
             const statActive = document.getElementById('stat-active');
             const statBlocked = document.getElementById('stat-blocked');
             const statFinished = document.getElementById('stat-finished');
 
-            const activeCount = sessions.filter(s => s.status === 'ACTIVE').length;
-            const blockedCount = sessions.filter(s => s.status === 'BLOCKED').length;
-            const finishedCount = sessions.filter(s => s.status === 'FINISHED').length;
+            const allStudents = getMergedMonitoringList();
 
-            if (countBadge) countBadge.textContent = sessions.length;
-            if (statTotal) statTotal.textContent = sessions.length;
+            const waitingCount = allStudents.filter(s => s.status === 'WAITING').length;
+            const activeCount = allStudents.filter(s => s.status === 'ACTIVE').length;
+            const blockedCount = allStudents.filter(s => s.status === 'BLOCKED').length;
+            const finishedCount = allStudents.filter(s => s.status === 'FINISHED').length;
+
+            if (countBadge) countBadge.textContent = allStudents.length;
+            if (statTotal) statTotal.textContent = allStudents.length;
+            if (statWaiting) statWaiting.textContent = waitingCount;
             if (statActive) statActive.textContent = activeCount;
             if (statBlocked) statBlocked.textContent = blockedCount;
             if (statFinished) statFinished.textContent = finishedCount;
 
             if (!tbody) return;
-            if (sessions.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">Belum ada peserta yang masuk ke sesi ujian.</td></tr>`;
+
+            const filterStatus = document.getElementById('monitor-status-filter')?.value || 'ALL';
+            const searchKeyword = (document.getElementById('monitor-search-input')?.value || '').trim().toLowerCase();
+
+            const filteredStudents = allStudents.filter((s) => {
+                const matchStatus = filterStatus === 'ALL' || s.status === filterStatus;
+                const matchQuery = !searchKeyword ||
+                    String(s.studentName).toLowerCase().includes(searchKeyword) ||
+                    String(s.studentId).toLowerCase().includes(searchKeyword);
+                return matchStatus && matchQuery;
+            });
+
+            if (filteredStudents.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="px-4 py-8 text-center text-slate-500">Tidak ada data peserta yang sesuai filter.</td></tr>`;
                 return;
             }
 
-            tbody.innerHTML = sessions.map((s) => {
-                let statusBadge = `<span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full text-xs">Sedang Ujian</span>`;
-                if (s.status === 'BLOCKED') {
+            tbody.innerHTML = filteredStudents.map((s, idx) => {
+                let statusBadge = `<span class="bg-slate-700/60 text-slate-300 border border-slate-600 px-2.5 py-0.5 rounded-full text-xs">Belum Login</span>`;
+                if (s.status === 'ACTIVE') {
+                    statusBadge = `<span class="bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2.5 py-0.5 rounded-full text-xs font-medium">Sedang Ujian</span>`;
+                } else if (s.status === 'BLOCKED') {
                     statusBadge = `<span class="bg-red-500/20 text-red-400 border border-red-500/30 px-2.5 py-0.5 rounded-full text-xs font-bold">TERBLOKIR</span>`;
                 } else if (s.status === 'FINISHED') {
                     statusBadge = `<span class="bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2.5 py-0.5 rounded-full text-xs">Selesai</span>`;
                 }
 
-                const unlockBtn = s.status === 'BLOCKED'
-                    ? `<button onclick="remoteUnlockStudent('${escapeHtml(s.docId)}')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-unlock mr-1"></i> Buka Blokir</button>`
-                    : `<span class="text-xs text-slate-500">-</span>`;
+                let actionBtn = '';
+                if (s.status === 'BLOCKED') {
+                    actionBtn = `<button onclick="remoteUnlockStudent('${escapeHtml(s.docId)}')" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-unlock mr-1"></i> Buka Blokir</button>`;
+                } else if (s.status === 'FINISHED') {
+                    actionBtn = `<button onclick="remoteCancelFinishStudent('${escapeHtml(s.docId)}')" class="bg-slate-700 hover:bg-amber-600 text-slate-200 hover:text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-rotate-left mr-1"></i> Batal Selesai</button>`;
+                } else if (s.status === 'ACTIVE' || s.status === 'WAITING') {
+                    actionBtn = `<button onclick="remoteBlockStudent('${escapeHtml(s.docId)}', '${escapeHtml(s.studentName)}', '${escapeHtml(s.studentId)}')" class="bg-red-600/80 hover:bg-red-600 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition"><i class="fa-solid fa-ban mr-1"></i> Blokir</button>`;
+                } else {
+                    actionBtn = `<span class="text-xs text-slate-500">-</span>`;
+                }
 
                 return `
                     <tr class="hover:bg-slate-800/40">
+                        <td class="px-4 py-3 text-slate-400">${idx + 1}</td>
                         <td class="px-4 py-3">
                             <div class="font-semibold text-white">${escapeHtml(s.studentName)}</div>
                             <div class="text-xs text-slate-400 font-mono">${escapeHtml(s.studentId)}</div>
                         </td>
                         <td class="px-4 py-3">${statusBadge}</td>
-                        <td class="px-4 py-3 font-mono font-bold ${s.violations > 0 ? 'text-amber-400' : 'text-slate-400'}">${s.violations || 0} / ${examConfig.maxViolations}</td>
-                        <td class="px-4 py-3 text-xs text-slate-400">${escapeHtml(s.lastReason || 'Ujian berlangsung normal')}</td>
-                        <td class="px-4 py-3 text-right">${unlockBtn}</td>
+                        <td class="px-4 py-3 font-mono font-bold ${s.violations > 0 ? 'text-amber-400' : 'text-slate-500'}">${s.violations || 0} / ${examConfig.maxViolations}</td>
+                        <td class="px-4 py-3 text-xs text-slate-400">${escapeHtml(s.lastReason || '-')}</td>
+                        <td class="px-4 py-3 text-right">${actionBtn}</td>
                     </tr>
                 `;
             }).join('');
-        }
+        };
+
+        window.remoteBlockStudent = async function (docId, sName, sId) {
+            if (!db || !currentUser) return;
+            try {
+                const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
+                await setDoc(sessionRef, {
+                    studentName: sName || 'Peserta',
+                    studentId: sId || docId,
+                    status: 'BLOCKED',
+                    lastReason: 'Diblokir langsung oleh Pengawas / Admin',
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {}
+        };
 
         window.remoteUnlockStudent = async function (docId) {
             if (!db || !currentUser) return;
@@ -1281,6 +1430,20 @@
             } catch (e) {}
         };
 
+        window.remoteCancelFinishStudent = async function (docId) {
+            if (!db || !currentUser) return;
+            try {
+                const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', docId);
+                await updateDoc(sessionRef, {
+                    status: 'ACTIVE',
+                    violations: 0,
+                    lastReason: 'Status selesai dibatalkan oleh Pengawas',
+                    remoteUnlockedAt: Date.now(),
+                    updatedAt: Date.now()
+                });
+            } catch (e) {}
+        };
+
         window.clearAllSessionsAdmin = async function () {
             if (!db || !currentUser) return;
             for (const s of allSessionsCache) {
@@ -1290,9 +1453,6 @@
             }
         };
 
-        // =====================================================================
-        // LOGIKA UJIAN SISWA, PENGUNCIAN LAYAR & PELANGGARAN
-        // =====================================================================
         async function syncStudentSession(status, reason) {
             const payload = {
                 studentName,
@@ -1335,8 +1495,15 @@
             const nameInput = document.getElementById('student-name').value.trim();
             const idInput = document.getElementById('student-id').value.trim();
             const errorBox = document.getElementById('lobby-error');
+            const currentMode = resolveCurrentExamMode();
 
-            if (examConfig.examOpen === false) {
+            if (currentMode === 'blocked') {
+                errorBox.textContent = "Akses Ditolak: Mode Blokir sedang diaktifkan oleh Pengawas / Admin.";
+                errorBox.classList.remove('hidden');
+                return;
+            }
+
+            if (currentMode !== 'active') {
                 errorBox.textContent = "Ujian belum diaktifkan oleh Pengawas / Admin. Silakan tunggu hingga sesi dibuka.";
                 errorBox.classList.remove('hidden');
                 return;
@@ -1348,7 +1515,6 @@
                 return;
             }
 
-            // Cek Whitelist jika diaktifkan oleh Pengawas
             if (examConfig.strictWhitelist) {
                 const matched = registeredParticipants.find(
                     p => p.nis.toLowerCase() === idInput.toLowerCase() && p.name.toLowerCase() === nameInput.toLowerCase()
@@ -1360,10 +1526,29 @@
                 }
             }
 
+            const docIdCandidate = idInput.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const existingSession = allSessionsCache.find(s => s.docId === docIdCandidate);
+            
+            if (existingSession) {
+                if (existingSession.status === 'FINISHED') {
+                    errorBox.textContent = "Akses Ditolak: Anda sudah menyelesaikan ujian ini dan tidak dapat masuk kembali. Hubungi pengawas jika terjadi kesalahan.";
+                    errorBox.classList.remove('hidden');
+                    return;
+                }
+                if (existingSession.status === 'BLOCKED') {
+                    studentName = nameInput;
+                    studentId = idInput;
+                    currentSessionDocId = docIdCandidate;
+                    violationCount = existingSession.violations || examConfig.maxViolations;
+                    showBlockedResultScreen(existingSession.lastReason || 'Akun Anda sedang dalam status DIBLOKIR oleh Pengawas.');
+                    return;
+                }
+            }
+
             errorBox.classList.add('hidden');
             studentName = nameInput;
             studentId = idInput;
-            currentSessionDocId = `${studentId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+            currentSessionDocId = docIdCandidate;
             violationCount = 0;
             timeLeft = examConfig.durationMinutes * 60;
             examActive = true;
@@ -1478,6 +1663,7 @@
                 document.exitFullscreen().catch(() => {});
             }
 
+            sessionStorage.setItem(storageKey('was_finished'), 'true');
             await syncStudentSession('FINISHED', reason);
 
             document.getElementById('exam-screen').classList.add('hidden');
@@ -1562,7 +1748,6 @@
                 .replace(/'/g, '&#039;');
         }
 
-        // Sensor Anti-Curang (Fullscreen, Pindah Tab, Shortcut, Klik Kanan)
         document.addEventListener('fullscreenchange', () => {
             if (examActive && !document.fullscreenElement) {
                 triggerViolation('Keluar dari mode Layar Penuh (Fullscreen)');
@@ -1601,7 +1786,6 @@
             }
         });
 
-        // Jalankan inisialisasi saat halaman dimuat
         loadLocalParticipants();
         applyConfigToUI();
         checkPersistedBlock();
