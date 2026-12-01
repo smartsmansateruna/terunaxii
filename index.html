@@ -3,6 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Teruna Exam - Sistem Ujian XII</title>
     <!-- Memuat Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -653,6 +656,13 @@
 
         const STORAGE_PREFIX = 'terunaxii_xii_';
         const storageKey = (key) => STORAGE_PREFIX + key;
+
+        const APP_VERSION = "v1.1"; // Ubah angka ini setiap kali Anda update file di GitHub
+        if (localStorage.getItem(storageKey('app_version')) !== APP_VERSION) {
+            localStorage.setItem(storageKey('app_version'), APP_VERSION);
+            window.location.reload(true);
+        }
+        
 
         const DEFAULT_CONFIG = {
             schoolName: "SMAN 1 Teruna",
