@@ -258,6 +258,12 @@
                         <input type="text" id="monitor-search-input" oninput="renderAdminStudentsTable()" placeholder="Cari NISN / Password..." class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white focus:outline-none focus:border-indigo-500">
                     </div>
                     <div class="flex flex-wrap gap-2">
+                        <button onclick="remoteBlockAllStudents()" class="bg-red-600 hover:bg-red-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-ban"></i> Blokir Semua
+                        </button>
+                        <button onclick="remoteUnlockAllStudents()" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition flex items-center gap-1.5 shadow">
+                            <i class="fa-solid fa-unlock"></i> Buka Blokir Semua
+                        </button>
                         <button onclick="exportMonitoringReportExcel()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium px-3 py-1.5 rounded-lg transition">
                             <i class="fa-solid fa-file-excel mr-1"></i> Ekspor Laporan Ujian (.xlsx)
                         </button>
@@ -265,6 +271,14 @@
                             <i class="fa-solid fa-rotate-left mr-1"></i> Reset Status Ujian
                         </button>
                     </div>
+                </div>
+
+                <!-- Notifikasi Aksi Massal -->
+                <div id="bulk-action-toast" class="hidden bg-indigo-500/20 border border-indigo-500/40 text-indigo-200 text-xs rounded-xl px-4 py-2.5 flex items-center justify-between">
+                    <span id="bulk-action-toast-text">Perintah massal berhasil dijalankan.</span>
+                    <button onclick="document.getElementById('bulk-action-toast').classList.add('hidden')" class="text-indigo-300 hover:text-white">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
                 </div>
 
                 <!-- Tabel Peserta -->
@@ -635,7 +649,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, writeBatch } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         const STORAGE_PREFIX = 'terunaxii_xii_';
         const storageKey = (key) => STORAGE_PREFIX + key;
@@ -701,6 +715,17 @@
         function resolveCurrentExamMode() {
             if (examConfig.examMode) return examConfig.examMode;
             return examConfig.examOpen === false ? 'inactive' : 'active';
+        }
+
+        function showBulkToast(message) {
+            const toast = document.getElementById('bulk-action-toast');
+            const textEl = document.getElementById('bulk-action-toast-text');
+            if (!toast || !textEl) return;
+            textEl.textContent = message;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
         }
 
         function applyConfigToUI() {
@@ -1444,6 +1469,86 @@
                     updatedAt: Date.now()
                 });
             } catch (e) {}
+        };
+
+        // =====================================================================
+        // AKSI MASSAL: BLOKIR SEMUA PESERTA SECARA KESELURUHAN
+        // =====================================================================
+        window.remoteBlockAllStudents = async function () {
+            const allStudents = getMergedMonitoringList();
+            const targets = allStudents.filter(s => s.status !== 'FINISHED' && s.status !== 'BLOCKED');
+
+            // Aktifkan mode blokir global agar siswa baru tidak bisa login
+            await setExamMode('blocked');
+
+            if (!db || !currentUser || targets.length === 0) {
+                showBulkToast(`Mode Blokir Global diaktifkan (${targets.length} peserta diblokir).`);
+                return;
+            }
+
+            try {
+                const now = Date.now();
+                for (let i = 0; i < targets.length; i += 450) {
+                    const batch = writeBatch(db);
+                    const chunk = targets.slice(i, i + 450);
+                    chunk.forEach((s) => {
+                        const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', s.docId);
+                        batch.set(sessionRef, {
+                            studentName: s.studentName || 'Peserta',
+                            studentId: s.studentId || s.docId,
+                            status: 'BLOCKED',
+                            lastReason: 'Diblokir massal secara keseluruhan oleh Pengawas / Admin',
+                            updatedAt: now
+                        }, { merge: true });
+                    });
+                    await batch.commit();
+                }
+                showBulkToast(`Berhasil memblokir ${targets.length} peserta secara keseluruhan.`);
+            } catch (e) {
+                console.error("Gagal memblokir semua peserta:", e);
+            }
+        };
+
+        // =====================================================================
+        // AKSI MASSAL: BUKA BLOKIR SEMUA PESERTA SECARA KESELURUHAN
+        // =====================================================================
+        window.remoteUnlockAllStudents = async function () {
+            const allStudents = getMergedMonitoringList();
+            const blockedTargets = allStudents.filter(s => s.status === 'BLOCKED');
+
+            // Jika mode global sedang 'blocked', kembalikan ke 'active' agar lobi terbuka
+            if (resolveCurrentExamMode() === 'blocked') {
+                await setExamMode('active');
+            }
+
+            if (!db || !currentUser || blockedTargets.length === 0) {
+                showBulkToast(`Akses dibuka. Tidak ada peserta berstatus terblokir saat ini.`);
+                return;
+            }
+
+            try {
+                const now = Date.now();
+                for (let i = 0; i < blockedTargets.length; i += 450) {
+                    const batch = writeBatch(db);
+                    const chunk = blockedTargets.slice(i, i + 450);
+                    chunk.forEach((s) => {
+                        const sessionRef = doc(db, 'artifacts', appId, 'public', 'data', 'exam_sessions', s.docId);
+                        batch.set(sessionRef, {
+                            studentName: s.studentName || 'Peserta',
+                            studentId: s.studentId || s.docId,
+                            status: 'ACTIVE',
+                            violations: 0,
+                            lastReason: 'Blokir dibuka massal secara keseluruhan oleh Pengawas / Admin',
+                            remoteUnlockedAt: now,
+                            updatedAt: now
+                        }, { merge: true });
+                    });
+                    await batch.commit();
+                }
+                showBulkToast(`Berhasil membuka blokir ${blockedTargets.length} peserta secara keseluruhan.`);
+            } catch (e) {
+                console.error("Gagal membuka blokir semua peserta:", e);
+            }
         };
 
         window.clearAllSessionsAdmin = async function () {
